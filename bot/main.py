@@ -11,6 +11,10 @@ import httpx
 from fastapi import FastAPI, HTTPException, Request
 
 logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO"))
+# httpx logs request URLs; Telegram Bot API URLs contain the bot token.
+# Suppress transport logs so credentials never appear in Render logs.
+logging.getLogger("httpx").setLevel(logging.WARNING)
+logging.getLogger("httpcore").setLevel(logging.WARNING)
 log = logging.getLogger("chev-booking")
 
 SUPABASE_URL = os.getenv("SUPABASE_URL", "").rstrip("/")

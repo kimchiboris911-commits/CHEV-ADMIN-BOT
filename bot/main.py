@@ -153,6 +153,18 @@ async def send_message(chat_id: int, text: str, reply_markup: dict | None = None
     return await telegram_call("sendMessage", payload)
 
 
+async def send_photo(chat_id: int, file_id: str, caption: str, reply_markup: dict | None = None):
+    payload = {
+        "chat_id": chat_id,
+        "photo": file_id,
+        "caption": caption[:1024],
+        "parse_mode": "HTML",
+    }
+    if reply_markup is not None:
+        payload["reply_markup"] = reply_markup
+    return await telegram_call("sendPhoto", payload)
+
+
 def inline_keyboard(rows: list[list[dict]]) -> dict:
     return {"inline_keyboard": rows}
 
@@ -189,37 +201,174 @@ def command_parts(text: str) -> tuple[str, str]:
     return command, parts[1].strip() if len(parts) > 1 else ""
 
 
+CURRENCY_SYMBOLS = {
+    "RUB": "₽", "USD": "$", "EUR": "€", "GBP": "£", "KZT": "₸",
+    "UAH": "₴", "TRY": "₺", "AED": "AED", "PLN": "zł", "CHF": "CHF",
+    "CAD": "CA$", "AUD": "A$", "JPY": "¥", "CNY": "¥", "BYN": "Br",
+    "GEL": "₾", "AMD": "֏", "UZS": "so'm", "INR": "₹",
+}
+
+CURRENCY_ALIASES = {
+    "руб": "RUB", "рубль": "RUB", "рубли": "RUB", "рублей": "RUB", "₽": "RUB",
+    "доллар": "USD", "доллары": "USD", "долларов": "USD", "$": "USD", "долл": "USD",
+    "евро": "EUR", "€": "EUR", "фунт": "GBP", "фунты": "GBP", "£": "GBP",
+    "тенге": "KZT", "₸": "KZT", "гривна": "UAH", "гривны": "UAH", "₴": "UAH",
+    "лира": "TRY", "лиры": "TRY", "₺": "TRY", "дирхам": "AED", "дирхамы": "AED",
+    "злотый": "PLN", "злотые": "PLN", "zł": "PLN", "франк": "CHF",
+    "канадский доллар": "CAD", "австралийский доллар": "AUD",
+    "иена": "JPY", "иены": "JPY", "юань": "CNY", "юани": "CNY", "₾": "GEL",
+    "драм": "AMD", "сум": "UZS", "рупия": "INR",
+}
+
+
+def normalize_currency(raw: str | None) -> str:
+    value = (raw or "EUR").strip().upper()
+    alias = CURRENCY_ALIASES.get((raw or "").strip().lower())
+    if alias:
+        return alias
+    if value in CURRENCY_SYMBOLS:
+        return value
+    if re.fullmatch(r"[A-Z]{3}", value):
+        return value
+    raise ValueError("Не распознал валюту. Укажи код RUB, USD, EUR, GBP, KZT, UAH, TRY, AED, PLN, CHF, CAD, AUD, JPY, CNY, BYN, GEL, AMD, UZS или INR.")
+
+
+def format_price(raw: str | None, currency: str | None) -> str:
+    value = str(raw or "").strip()
+    if not value:
+        return ""
+    code = currency or "EUR"
+    symbol = CURRENCY_SYMBOLS.get(code, code)
+    if re.search(r"[A-Za-zА-Яа-я₽$€£₸₴₺¥₾֏₹]", value):
+        return value
+    compact = value.replace(" ", "").replace(",", ".")
+    if re.fullmatch(r"\d+(?:\.\d{1,2})?", compact):
+        try:
+            number = float(compact)
+            shown = f"{number:,.2f}".rstrip("0").rstrip(".").replace(",", " ")
+            return f"{shown} {symbol}"
+        except ValueError:
+            pass
+    return f"{value} {symbol}"
+
+
 def parse_services(raw: str) -> list[dict]:
     services = []
     for line in raw.splitlines():
-        line = line.strip()
+        line = re.sub(r"^[•*\\-–—\\s]+", "", line).strip()
         if not line:
             continue
-        parts = [part.strip() for part in line.split("|", 2)]
+        if "|" in line:
+            parts = [part.strip() for part in line.split("|", 2)]
+        else:
+            parts = [part.strip() for part in re.split(r"\\s+[—–-]\\s+", line, maxsplit=2)]
         if len(parts) < 2:
-            raise ValueError("Каждая услуга должна быть в формате: Название | минуты | цена")
+            raise ValueError(f"Не понял услугу «{line}». Используй формат: Название | минуты | цена.")
         name = parts[0]
-        try:
-            duration = int(parts[1])
-        except ValueError as exc:
-            raise ValueError(f"Не понял длительность услуги «{name}». Укажи число минут.") from exc
+        duration_match = re.search(r"\\d{1,3}", parts[1])
+        if not duration_match:
+            raise ValueError(f"Не понял длительность услуги «{name}». Укажи минуты.")
+        duration = int(duration_match.group(0))
         if not name or not 5 <= duration <= 480:
             raise ValueError("Название обязательно, а длительность должна быть от 5 до 480 минут.")
         price = parts[2] if len(parts) == 3 else ""
-        services.append(
-            {
-                "name": name[:100],
-                "duration_minutes": duration,
-                "price": price[:40],
-                "is_active": True,
-                "sort_order": len(services),
-            }
-        )
+        services.append({
+            "name": name[:100],
+            "duration_minutes": duration,
+            "price": price[:40],
+            "is_active": True,
+            "sort_order": len(services),
+        })
     if not services:
-        raise ValueError("Добавь хотя бы одну услугу.")
+        raise ValueError("Добавь хотя бы одну услугу в блок «Услуги».")
     if len(services) > 30:
         raise ValueError("За один раз можно добавить не более 30 услуг.")
     return services
+
+
+def parse_business_message(raw: str) -> dict:
+    aliases = {
+        "name": ("название", "название бизнеса", "бизнес", "имя специалиста", "имя", "name"),
+        "services": ("услуги", "услуга", "services", "service"),
+        "hours": ("время", "рабочее время", "график", "часы работы", "hours", "schedule"),
+        "days": ("дни", "рабочие дни", "дни работы", "days"),
+        "timezone": ("часовой пояс", "таймзона", "timezone", "time zone"),
+        "currency": ("валюта", "currency"),
+        "interval": ("шаг записи", "интервал", "интервал записи", "slot interval"),
+    }
+    field_by_label = {
+        alias: field
+        for field, labels in aliases.items()
+        for alias in labels
+    }
+    values: dict[str, str] = {}
+    service_lines: list[str] = []
+    in_services = False
+
+    for source_line in raw.splitlines():
+        line = source_line.strip()
+        if not line:
+            continue
+        match = re.match(r"^([^:=]{2,40})\\s*[:=]\\s*(.*)$", line)
+        if match:
+            label = re.sub(r"\\s+", " ", match.group(1).strip().lower())
+            field = field_by_label.get(label)
+            if field:
+                in_services = field == "services"
+                value = match.group(2).strip()
+                if field == "services" and value:
+                    service_lines.extend(
+                        part.strip() for part in re.split(r"\\s*;\\s*", value) if part.strip()
+                    )
+                elif field != "services":
+                    values[field] = value
+                continue
+        if in_services:
+            service_lines.append(line)
+            continue
+        if re.search(r"\\s*[|—–]\\s*\\d{1,3}\\s*(?:мин)?", line, re.I):
+            service_lines.append(line)
+            continue
+        if "name" not in values:
+            values["name"] = line
+
+    if "name" not in values or not values["name"]:
+        raise ValueError("Не нашёл название бизнеса. Добавь строку «Название: ...».")
+    if len(values["name"]) < 2 or len(values["name"]) > 100:
+        raise ValueError("Название бизнеса должно быть от 2 до 100 символов.")
+    if "hours" not in values or not values["hours"]:
+        raise ValueError("Не нашёл рабочее время. Добавь строку «Время: 09:00-18:00».")
+    opening, closing = parse_hours(values["hours"])
+    services = parse_services("\\n".join(service_lines))
+
+    if values.get("days"):
+        open_days = parse_days(values["days"])
+    else:
+        open_days = [0, 1, 2, 3, 4]
+    timezone = values.get("timezone") or DEFAULT_TIMEZONE
+    try:
+        ZoneInfo(timezone)
+    except (ZoneInfoNotFoundError, ValueError):
+        raise ValueError("Не распознал часовой пояс. Пример: Europe/Moscow или Europe/Amsterdam.")
+    currency = normalize_currency(values.get("currency") or "EUR")
+
+    interval = 30
+    if values.get("interval"):
+        interval_match = re.search(r"\\d+", values["interval"])
+        if not interval_match or not 5 <= int(interval_match.group(0)) <= 120:
+            raise ValueError("Интервал записи должен быть от 5 до 120 минут.")
+        interval = int(interval_match.group(0))
+
+    return {
+        "business_name": values["name"],
+        "services": services,
+        "open_time": opening,
+        "close_time": closing,
+        "open_days": open_days,
+        "timezone": timezone,
+        "currency": currency,
+        "slot_interval_minutes": interval,
+    }
 
 
 def parse_hours(raw: str) -> tuple[str, str]:
@@ -320,7 +469,7 @@ async def start_booking(chat_id: int, user_id: int, slug: str):
     for service in services:
         label = f"{service['name']} · {service['duration_minutes']} мин"
         if service.get("price"):
-            label += f" · {service['price']}"
+            label += f" · {format_price(service['price'], business.get('currency'))}"
         rows.append([button(label[:60], f"s|{service['id']}")])
     await save_session(
         user_id,
@@ -328,11 +477,13 @@ async def start_booking(chat_id: int, user_id: int, slug: str):
         "booking_service",
         {"business_id": business["id"], "business_name": business["name"]},
     )
-    await send_message(
-        chat_id,
-        f"Здравствуйте! Это онлайн-запись в <b>{esc(business['name'])}</b>.\n\nВыберите услугу:",
-        inline_keyboard(rows),
-    )
+    caption = (business.get("greeting_text") or "Здравствуйте! Это онлайн-запись в {business_name}.")
+        .replace("{business_name}", esc(business["name"]))
+    caption += "\n\nВыберите услугу:"
+    if business.get("greeting_photo_file_id"):
+        await send_photo(chat_id, business["greeting_photo_file_id"], caption, inline_keyboard(rows))
+    else:
+        await send_message(chat_id, caption, inline_keyboard(rows))
 
 
 async def connect_owner(chat_id: int, user_id: int, token: str):
@@ -476,7 +627,7 @@ async def finish_booking(chat_id: int, user_id: int, session: dict, phone: str):
     data = session["data"]
     business_rows = await db_get(
         "businesses",
-        {"select": "id,name,owner_chat_id,timezone", "id": f"eq.{data['business_id']}", "limit": "1"},
+        {"select": "id,name,owner_chat_id,timezone,currency", "id": f"eq.{data['business_id']}", "limit": "1"},
     )
     service_rows = await db_get(
         "services",
@@ -520,7 +671,8 @@ async def finish_booking(chat_id: int, user_id: int, session: dict, phone: str):
         raise
     row = created[0] if isinstance(created, list) and created else {}
     when = f"{data['booking_date']} в {data['booking_time']}"
-    price = f"\nСтоимость: {esc(service['price'])}" if service.get("price") else ""
+    shown_price = format_price(service.get("price"), business.get("currency"))
+    price = f"\nСтоимость: {esc(shown_price)}" if shown_price else ""
     await send_message(
         chat_id,
         f"✅ <b>Вы записаны!</b>\n\n"
@@ -563,8 +715,11 @@ async def create_business_from_session(chat_id: int, user_id: int, data: dict):
         "open_days": data["open_days"],
         "open_time": data["open_time"],
         "close_time": data["close_time"],
-        "slot_interval_minutes": 30,
+        "slot_interval_minutes": data.get("slot_interval_minutes", 30),
         "days_ahead": 21,
+        "currency": data.get("currency", "EUR"),
+        "greeting_photo_file_id": data.get("greeting_photo_file_id"),
+        "greeting_text": "Здравствуйте! Это онлайн-запись в {business_name}.",
         "owner_connect_token": owner_token,
         "created_by_telegram_id": user_id,
         "is_active": True,
@@ -587,7 +742,7 @@ async def create_business_from_session(chat_id: int, user_id: int, data: dict):
     days = ", ".join(["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"][i] for i in data["open_days"])
     service_lines = [
         f"• {esc(item['name'])} — {item['duration_minutes']} мин"
-        + (f", {esc(item['price'])}" if item.get("price") else "")
+        + (f", {esc(format_price(item.get('price'), data.get('currency', 'EUR')))}" if item.get("price") else "")
         for item in data["services"]
     ]
     await send_message(
@@ -605,11 +760,23 @@ async def create_business_from_session(chat_id: int, user_id: int, data: dict):
 
 
 async def start_admin_wizard(chat_id: int, user_id: int):
-    await save_session(user_id, chat_id, "admin_name", {})
+    await save_session(user_id, chat_id, "admin_profile", {})
     await send_message(
         chat_id,
-        "Создаём профиль нового бизнеса.\n\n"
-        "1/5. Напишите название бизнеса или имя специалиста.\n\n"
+        "Создаём профиль бизнеса. Теперь все настройки можно отправить одним сообщением.\\n\\n"
+        "<b>Скопируй шаблон и заполни:</b>\\n"
+        "<code>Название: Studio Aurora\n"
+        "Услуги:\n"
+        "Консультация | 60 | 2500\n"
+        "Повторная консультация | 30 | 1500\n"
+        "Валюта: RUB\n"
+        "Время: 09:00-18:00\n"
+        "Дни: пн-пт\n"
+        "Часовой пояс: Europe/Moscow\n"
+        "Интервал: 30</code>\\n\\n"
+        "Можно указать валюту кодом или названием: RUB, USD, EUR, GBP, KZT, UAH и другие. "
+        "Если дни не указаны — поставлю Пн–Пт; часовой пояс по умолчанию Europe/Amsterdam; валюта по умолчанию EUR.\\n\\n"
+        "После сообщения попрошу прислать фото приветствия или пропустить шаг командой /skip.\\n"
         "Отмена: /cancel",
     )
 
@@ -621,72 +788,80 @@ async def handle_admin_step(message: dict, session: dict):
     state = session["state"]
     data = dict(session.get("data") or {})
 
-    if state == "admin_name":
-        if len(text) < 2 or len(text) > 100:
-            await send_message(chat_id, "Название должно быть от 2 до 100 символов. Попробуйте ещё раз.")
+    if state == "admin_profile":
+        try:
+            parsed = parse_business_message(text)
+        except ValueError as exc:
+            await send_message(
+                chat_id,
+                f"Не удалось разобрать сообщение: {esc(str(exc))}\\n\\n"
+                "Отправь исправленный вариант одним сообщением. Пример:\\n"
+                "<code>Название: Studio Aurora\n"
+                "Услуги:\n"
+                "Консультация | 60 | 2500\n"
+                "Массаж | 90 | 4000\n"
+                "Валюта: RUB\n"
+                "Время: 09:00-18:00\n"
+                "Дни: пн-пт\n"
+                "Часовой пояс: Europe/Moscow</code>",
+            )
             return
-        data["business_name"] = text
-        await save_session(user_id, chat_id, "admin_services", data)
+        data.update(parsed)
+        await save_session(user_id, chat_id, "admin_photo", data)
+        days_text = ", ".join(["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"][i] for i in data["open_days"])
+        services_text = "\\n".join(
+            f"• {esc(item['name'])} — {item['duration_minutes']} мин"
+            + (f", {esc(format_price(item.get('price'), data['currency']))}" if item.get("price") else "")
+            for item in data["services"]
+        )
         await send_message(
             chat_id,
-            "2/5. Отправьте услуги — каждая с новой строки в формате:\n\n"
-            "<code>Название | минуты | цена</code>\n\n"
-            "Например:\n"
-            "<code>Консультация | 60 | 50 €\n"
-            "Повторная консультация | 30 | 25 €</code>\n\n"
-            "Цену можно оставить пустой: <code>Название | 30</code>.",
+            f"✅ <b>Данные распознаны:</b>\\n\\n"
+            f"Название: <b>{esc(data['business_name'])}</b>\\n"
+            f"Валюта: <b>{esc(data['currency'])} ({esc(CURRENCY_SYMBOLS.get(data['currency'], data['currency']))})</b>\\n"
+            f"Время: {esc(data['open_time'])}–{esc(data['close_time'])}\\n"
+            f"Дни: {esc(days_text)}\\n"
+            f"Часовой пояс: <code>{esc(data['timezone'])}</code>\\n"
+            f"Интервал: {data['slot_interval_minutes']} мин\\n\\n"
+            f"<b>Услуги:</b>\\n{services_text}\\n\\n"
+            "Теперь отправь фото, которое увидят клиенты при открытии ссылки записи. "
+            "Оно будет показано над приветствием. Если фото не нужно, отправь /skip.",
         )
         return
 
-    if state == "admin_services":
-        try:
-            data["services"] = parse_services(text)
-        except ValueError as exc:
-            await send_message(chat_id, esc(str(exc)))
+    if state == "admin_photo":
+        photos = message.get("photo") or []
+        if photos:
+            data["greeting_photo_file_id"] = photos[-1]["file_id"]
+            await send_message(chat_id, "Фото получено. Создаю профиль и ссылки…")
+            await create_business_from_session(chat_id, user_id, data)
+            await clear_session(user_id)
             return
-        await save_session(user_id, chat_id, "admin_hours", data)
-        await send_message(chat_id, "3/5. Укажите рабочее время, например: <code>09:00-18:00</code>.")
+        if text.lower() == "/skip":
+            data["greeting_photo_file_id"] = None
+            await send_message(chat_id, "Хорошо, создаю профиль без фото…")
+            await create_business_from_session(chat_id, user_id, data)
+            await clear_session(user_id)
+            return
+        await send_message(chat_id, "Пришли обычное фото или /skip, чтобы продолжить без фото.")
         return
 
-    if state == "admin_hours":
-        try:
-            data["open_time"], data["close_time"] = parse_hours(text)
-        except ValueError as exc:
-            await send_message(chat_id, esc(str(exc)))
+    if state == "admin_set_photo":
+        photos = message.get("photo") or []
+        if photos:
+            await db_patch(
+                "businesses",
+                {"id": f"eq.{data['business_id']}"},
+                {"greeting_photo_file_id": photos[-1]["file_id"]},
+            )
+            await send_message(chat_id, f"✅ Фото приветствия для <b>{esc(data['business_name'])}</b> обновлено.")
+            await clear_session(user_id)
             return
-        await save_session(user_id, chat_id, "admin_days", data)
-        await send_message(
-            chat_id,
-            "4/5. Укажите рабочие дни цифрами (1 — Пн, 7 — Вс) или сокращениями.\n\n"
-            "Примеры: <code>1,2,3,4,5</code>, <code>пн,вт,ср,чт,пт,сб</code>, <code>каждый день</code>.",
-        )
-        return
-
-    if state == "admin_days":
-        try:
-            data["open_days"] = parse_days(text)
-        except ValueError as exc:
-            await send_message(chat_id, esc(str(exc)))
+        if text.lower() == "/skip":
+            await send_message(chat_id, "Изменения отменены.")
+            await clear_session(user_id)
             return
-        await save_session(user_id, chat_id, "admin_timezone", data)
-        await send_message(
-            chat_id,
-            "5/5. Укажите часовой пояс бизнеса из базы IANA, например <code>Europe/Amsterdam</code>.\n\n"
-            f"По умолчанию: <code>{esc(DEFAULT_TIMEZONE)}</code>. Отправьте /skip, чтобы оставить его.",
-        )
-        return
-
-    if state == "admin_timezone":
-        timezone = DEFAULT_TIMEZONE if text.lower() == "/skip" else text
-        try:
-            ZoneInfo(timezone)
-        except (ZoneInfoNotFoundError, ValueError):
-            await send_message(chat_id, "Не распознал часовой пояс. Пример: <code>Europe/Amsterdam</code> или /skip.")
-            return
-        data["timezone"] = timezone
-        await send_message(chat_id, "Создаю профиль и ссылки…")
-        await create_business_from_session(chat_id, user_id, data)
-        await clear_session(user_id)
+        await send_message(chat_id, "Пришли фото или /skip для отмены.")
         return
 
 
@@ -770,6 +945,7 @@ async def handle_message(message: dict):
             "Клиентам: откройте персональную ссылку бизнеса.\n"
             "Владельцам: подключите уведомления по ссылке, которую выдал администратор, затем используйте /bookings.\n\n"
             "Команда администратора для создания профиля: /create.\n"
+            "Обновить фото приветствия: /setphoto slug; убрать фото: /removephoto slug.\n"
             "Ваш Telegram ID: /myid.",
         )
         return
@@ -803,6 +979,34 @@ async def handle_message(message: dict):
             await send_message(chat_id, "Команда доступна только администратору.")
             return
         await admin_businesses(chat_id)
+        return
+    if command == "/setphoto":
+        if not is_admin(user_id):
+            await send_message(chat_id, "Команда доступна только администратору.")
+            return
+        if not args:
+            await send_message(chat_id, "Укажи slug бизнеса: /setphoto slug")
+            return
+        rows = await db_get("businesses", {"select": "id,name,slug", "slug": f"eq.{args.split()[0]}", "limit": "1"})
+        if not rows:
+            await send_message(chat_id, "Бизнес с таким slug не найден.")
+            return
+        await save_session(user_id, chat_id, "admin_set_photo", {"business_id": rows[0]["id"], "business_name": rows[0]["name"]})
+        await send_message(chat_id, f"Отправь новое фото для приветствия <b>{esc(rows[0]['name'])}</b> или /skip для отмены.")
+        return
+    if command == "/removephoto":
+        if not is_admin(user_id):
+            await send_message(chat_id, "Команда доступна только администратору.")
+            return
+        if not args:
+            await send_message(chat_id, "Укажи slug бизнеса: /removephoto slug")
+            return
+        rows = await db_get("businesses", {"select": "id,name", "slug": f"eq.{args.split()[0]}", "limit": "1"})
+        if not rows:
+            await send_message(chat_id, "Бизнес с таким slug не найден.")
+            return
+        await db_patch("businesses", {"id": f"eq.{rows[0]['id']}"}, {"greeting_photo_file_id": None})
+        await send_message(chat_id, f"Фото приветствия для <b>{esc(rows[0]['name'])}</b> удалено.")
         return
     if command == "/bookings":
         await owner_bookings(chat_id, user_id)

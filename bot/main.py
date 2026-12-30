@@ -209,8 +209,8 @@ CURRENCY_SYMBOLS = {
 }
 
 CURRENCY_ALIASES = {
-    "руб": "RUB", "рубль": "RUB", "рубли": "RUB", "рублей": "RUB", "₽": "RUB",
-    "доллар": "USD", "доллары": "USD", "доллоры": "USD", "долларов": "USD", "$": "USD", "долл": "USD",
+    "руб": "RUB", "рубль": "RUB", "рубли": "RUB", "рубля": "RUB", "рублей": "RUB", "рублях": "RUB", "₽": "RUB",
+    "доллар": "USD", "доллары": "USD", "долларах": "USD", "долларами": "USD", "доллоры": "USD", "долларов": "USD", "$": "USD", "долл": "USD",
     "евро": "EUR", "€": "EUR", "фунт": "GBP", "фунты": "GBP", "£": "GBP",
     "тенге": "KZT", "₸": "KZT", "гривна": "UAH", "гривны": "UAH", "₴": "UAH",
     "лира": "TRY", "лиры": "TRY", "₺": "TRY", "дирхам": "AED", "дирхамы": "AED",
@@ -290,7 +290,229 @@ def parse_services(raw: str) -> list[dict]:
     return services
 
 
+
+
+def _display_name(value: str) -> str:
+    value = re.sub(r"\s+", " ", value).strip(" \t\r\n.,;:—-")
+    corrections = {"масаж": "массаж"}
+    value = corrections.get(value.lower(), value)
+    return value[:1].upper() + value[1:] if value else value
+
+
+def _freeform_services(raw: str) -> list[dict]:
+    normalized = raw.lower().replace("ё", "е")
+    start = re.search(
+        r"\bуслуг[аи]\b(?:\s+(?:у\s+меня|у\s+нас|такие|следующие))?\s*[:—,-]?\s*",
+        normalized,
+    )
+    if not start:
+        raise ValueError("Не нашёл список услуг. Напиши, например: «услуги — массаж на 60 минут, потом массаж на 2 часа».")
+
+    block = normalized[start.end():]
+    stop = re.search(
+        r"\b(?:валюта|рубл\w*|доллар\w*|евро|работаю|график|дни\b|часовой\s+пояс|таймзона|интервал|"
+        r"открываюсь|принимаю\s+с|время\s+работы)\b",
+        block,
+    )
+    if stop:
+        block = block[:stop.start()]
+
+    block = re.sub(r"^(?:у\s+меня|у\s+нас|есть|такие|следующие)\s+", "", block.strip())
+    chunks = re.split(
+        r"\s+(?:потом|затем|далее|после\s+этого|и\s+еще|и\s+ещё|а\s+также|также)\s+|[,;]\s*",
+        block,
+    )
+    services = []
+    for chunk in chunks:
+        chunk = chunk.strip(" \t\r\n.,;:—-")
+        if not chunk:
+            continue
+        duration_match = re.search(
+            r"(?:\bна\s+)?(?P<number>\d{1,3})\s*(?P<unit>мин(?:ут\w*)?\.?|час\w*)?\s*$",
+            chunk,
+            re.IGNORECASE,
+        )
+        if not duration_match:
+            continue
+        number = int(duration_match.group("number"))
+        unit = (duration_match.group("unit") or "").lower()
+        duration = number * 60 if unit.startswith("час") else number
+        name = chunk[:duration_match.start()].strip(" \t\r\n.,;:—-")
+        name = re.sub(r"^(?:у\s+меня|у\s+нас|я\s+делаю|мы\s+делаем|делаю|делаем|оказываю|предлагаю)\s+", "", name)
+        name = re.sub(r"\bмасаж\b", "массаж", name, flags=re.IGNORECASE)
+        name = _display_name(name)
+        if not name or not 5 <= duration <= 480:
+            continue
+        services.append({
+            "name": name[:100],
+            "duration_minutes": duration,
+            "price": "",
+            "is_active": True,
+            "sort_order": len(services),
+        })
+
+    if not services:
+        raise ValueError(
+            "Не получилось распознать услуги и их длительность. "
+            "Напиши, например: «массаж на 60 минут, потом массаж на 2 часа»."
+        )
+    if len(services) > 30:
+        raise ValueError("За один раз можно добавить не более 30 услуг.")
+    return services
+
+
+def _freeform_hours(raw: str) -> tuple[str, str]:
+    normalized = raw.lower().replace("ё", "е")
+    period = r"(?:утр\w*|вечер\w*|вечар\w*|дн[яе]\w*)"
+    match = re.search(
+        rf"\bс\s*(?P<sh>\d{{1,2}})(?::(?P<sm>\d{{2}}))?\s*(?P<sp>{period})?\s*"
+        rf"(?:час(?:а|ов)?\s*)?до\s*(?P<eh>\d{{1,2}})(?::(?P<em>\d{{2}}))?\s*"
+        rf"(?:час(?:а|ов)?\s*)?(?P<ep>{period})?",
+        normalized,
+    )
+
+    if match:
+        start_hour = int(match.group("sh"))
+        start_minute = int(match.group("sm") or 0)
+        end_hour = int(match.group("eh"))
+        end_minute = int(match.group("em") or 0)
+        start_period = match.group("sp") or ""
+        end_period = match.group("ep") or ""
+
+        def apply_period(hour: int, period_text: str) -> int:
+            if period_text.startswith(("вечер", "вечар", "дн")) and hour < 12:
+                return hour + 12
+            if period_text.startswith("утр") and hour == 12:
+                return 0
+            return hour
+
+        start_hour = apply_period(start_hour, start_period)
+        end_hour = apply_period(end_hour, end_period)
+        if not end_period and end_hour <= start_hour and end_hour < 12:
+            end_hour += 12
+
+        raw_range = f"{start_hour:02d}:{start_minute:02d}-{end_hour:02d}:{end_minute:02d}"
+        return parse_hours(raw_range)
+
+    clock_range = re.search(
+        r"\b(\d{1,2}:\d{2})\s*[-–—]\s*(\d{1,2}:\d{2})\b",
+        normalized,
+    )
+    if clock_range:
+        return parse_hours(f"{clock_range.group(1)}-{clock_range.group(2)}")
+
+    raise ValueError(
+        "Не распознал рабочее время. Напиши, например: «работаю с 9 утра до 8 вечера»."
+    )
+
+
+def _freeform_currency(raw: str) -> str:
+    normalized = raw.lower().replace("ё", "е")
+    for phrase, code in sorted(CURRENCY_ALIASES.items(), key=lambda item: len(item[0]), reverse=True):
+        if not phrase:
+            continue
+        if phrase in {"$", "€", "£", "₽", "₸", "₴", "₺", "¥", "₾", "֏", "₹"}:
+            found = phrase in raw
+        else:
+            found = re.search(
+                rf"(?<![a-zа-я0-9]){re.escape(phrase)}(?![a-zа-я0-9])",
+                normalized,
+            ) is not None
+        if found:
+            return code
+    return "EUR"
+
+
+def parse_freeform_business_message(raw: str) -> dict:
+    normalized = re.sub(r"\s+", " ", (raw or "").strip().lower().replace("ё", "е"))
+    if not normalized:
+        raise ValueError("Отправь описание бизнеса одним сообщением.")
+
+    name_patterns = [
+        r"\b(?:мой\s+|наш\s+)?(?:бизнес|салон|студия|кабинет|центр|компания)\s+"
+        r"(?:называется|называеться|назыв[а-я]+|под\s+названием)\s+(.+?)"
+        r"(?=\s+(?:услуг[аи]?|работаю|валют\w*|график|дни\b|часовой\s+пояс|таймзона)\b|[,.;!?]|$)",
+        r"\bназвание(?:\s+бизнеса)?\s*[:\-]?\s*(.+?)"
+        r"(?=\s+(?:услуг[аи]?|работаю|валют\w*|график|дни\b|часовой\s+пояс|таймзона)\b|[,.;!?]|$)",
+    ]
+    business_name = ""
+    for pattern in name_patterns:
+        name_match = re.search(pattern, normalized)
+        if name_match:
+            business_name = _display_name(name_match.group(1))
+            break
+    if not business_name:
+        raise ValueError(
+            "Не понял название бизнеса. Напиши его, например: «мой бизнес называется Аврора»."
+        )
+    if len(business_name) < 2 or len(business_name) > 100:
+        raise ValueError("Название бизнеса должно быть от 2 до 100 символов.")
+
+    services = _freeform_services(normalized)
+    opening, closing = _freeform_hours(normalized)
+    currency = _freeform_currency(normalized)
+
+    if re.search(
+        r"\b(?:вся\s+недел\w*|всю\s+недел\w*|все\s+дни|кажд\w*\s+день|ежедневно|7\s*/\s*7|пн\s*[-–]\s*вс)\b",
+        normalized,
+    ):
+        open_days = [0, 1, 2, 3, 4, 5, 6]
+    elif re.search(r"\b(?:будни|по\s+будням|пн\s*[-–]\s*пт)\b", normalized):
+        open_days = [0, 1, 2, 3, 4]
+    elif re.search(r"\b(?:выходные|сб\s*[-–]\s*вс)\b", normalized):
+        open_days = [5, 6]
+    else:
+        days_match = re.search(r"\bдни(?:\s+работы)?\s*[:—-]?\s*(.+?)(?=\s+(?:валюта|часовой\s+пояс|интервал)\b|$)", normalized)
+        if days_match:
+            try:
+                open_days = parse_days(days_match.group(1))
+            except ValueError:
+                raise ValueError("Не понял рабочие дни. Напиши «всю неделю», «по будням» или перечисли дни.")
+        else:
+            open_days = [0, 1, 2, 3, 4]
+
+    timezone = DEFAULT_TIMEZONE
+    timezone_match = re.search(r"\b([A-Za-z_]+/[A-Za-z_]+)\b", raw)
+    if timezone_match:
+        timezone = timezone_match.group(1)
+    elif re.search(r"\bмоскв\w*\b", normalized):
+        timezone = "Europe/Moscow"
+    try:
+        ZoneInfo(timezone)
+    except (ZoneInfoNotFoundError, ValueError):
+        raise ValueError("Не распознал часовой пояс. Пример: Europe/Moscow или Europe/Amsterdam.")
+
+    interval = 30
+    interval_match = re.search(r"\b(?:интервал|шаг)\D{0,12}(\d{1,3})\s*(?:мин)?", normalized)
+    if interval_match:
+        interval = int(interval_match.group(1))
+        if not 5 <= interval <= 120:
+            raise ValueError("Интервал записи должен быть от 5 до 120 минут.")
+
+    return {
+        "business_name": business_name,
+        "services": services,
+        "open_time": opening,
+        "close_time": closing,
+        "open_days": open_days,
+        "timezone": timezone,
+        "currency": currency,
+        "slot_interval_minutes": interval,
+    }
+
+
 def parse_business_message(raw: str) -> dict:
+    labeled_start = re.search(
+        r"(?im)^\s*(?:название|название бизнеса|услуги|услуга|валюта|время|рабочее время|"
+        r"дни|рабочие дни|часовой пояс|таймзона|интервал|шаг записи)\s*[:=]",
+        raw or "",
+    )
+    if labeled_start:
+        return parse_labeled_business_message(raw)
+    return parse_freeform_business_message(raw)
+
+
+def parse_labeled_business_message(raw: str) -> dict:
     aliases = {
         "name": ("название", "название бизнеса", "бизнес", "имя специалиста", "имя", "name"),
         "services": ("услуги", "услуга", "services", "service"),
@@ -391,7 +613,7 @@ def parse_hours(raw: str) -> tuple[str, str]:
 
 def parse_days(raw: str) -> list[int]:
     value = raw.strip().lower().replace("ё", "е")
-    if value in {"каждый день", "ежедневно", "все дни", "7/7"}:
+    if value in {"каждый день", "каждый день", "ежедневно", "все дни", "вся неделя", "всю неделю", "всю неделе", "7/7"}:
         return [0, 1, 2, 3, 4, 5, 6]
     if value in {"будни", "по будням", "пн-пт", "пн–пт"}:
         return [0, 1, 2, 3, 4]
@@ -772,20 +994,15 @@ async def start_admin_wizard(chat_id: int, user_id: int):
     await save_session(user_id, chat_id, "admin_profile", {})
     await send_message(
         chat_id,
-        "Создаём профиль бизнеса. Теперь все настройки можно отправить одним сообщением.\n\n"
-        "<b>Скопируй шаблон и заполни:</b>\n"
-        "<code>Название: Studio Aurora\n"
-        "Услуги:\n"
-        "Консультация | 60 | 2500\n"
-        "Повторная консультация | 30 | 1500\n"
-        "Валюта: RUB\n"
-        "Время: 09:00-18:00\n"
-        "Дни: пн-пт\n"
-        "Часовой пояс: Europe/Moscow\n"
-        "Интервал: 30</code>\n\n"
-        "Можно указать валюту кодом или названием: RUB, USD, EUR, GBP, KZT, UAH и другие. "
-        "Если дни не указаны — поставлю Пн–Пт; часовой пояс по умолчанию Europe/Amsterdam; валюта по умолчанию EUR.\n\n"
-        "После сообщения попрошу прислать фото приветствия или пропустить шаг командой /skip.\n"
+        "Создаём профиль бизнеса. Просто опиши его одним сообщением, как написал бы человеку — строгий шаблон не нужен.\n\n"
+        "<b>Например:</b>\n"
+        "<i>Мой бизнес называется Аврора. Услуги у меня: массаж на 60 минут, потом массаж на 2 часа. "
+        "Валюта в рублях, работаю с 9 до 8 часов вечера, дни — вся неделя.</i>\n\n"
+        "Я попробую определить название, услуги и их длительность, валюту, график и рабочие дни, "
+        "а затем покажу тебе распознанные данные перед созданием профиля. Цены можно добавить в описание, "
+        "но это необязательно.\n\n"
+        "Если не указать дни — поставлю Пн–Пт; часовой пояс по умолчанию Europe/Amsterdam; "
+        "валюта по умолчанию EUR. После проверки можно прислать фото приветствия или отправить /skip.\n"
         "Отмена: /cancel",
     )
 
@@ -804,15 +1021,10 @@ async def handle_admin_step(message: dict, session: dict):
             await send_message(
                 chat_id,
                 f"Не удалось разобрать сообщение: {esc(str(exc))}\n\n"
-                "Отправь исправленный вариант одним сообщением. Пример:\n"
-                "<code>Название: Studio Aurora\n"
-                "Услуги:\n"
-                "Консультация | 60 | 2500\n"
-                "Массаж | 90 | 4000\n"
-                "Валюта: RUB\n"
-                "Время: 09:00-18:00\n"
-                "Дни: пн-пт\n"
-                "Часовой пояс: Europe/Moscow</code>",
+                "Попробуй описать это обычными словами, например:\n"
+                "<i>Мой бизнес называется Аврора. Услуги — массаж на 60 минут и массаж на 2 часа. "
+                "Работаю с 9 утра до 8 вечера, валюта в рублях, работаю всю неделю.</i>\n\n"
+                "Можно также указать данные по строкам, как раньше. Цены и часовой пояс необязательны.",
             )
             return
         data.update(parsed)
@@ -839,6 +1051,10 @@ async def handle_admin_step(message: dict, session: dict):
         return
 
     if state == "admin_photo":
+        if text.lower() == "/edit":
+            await save_session(user_id, chat_id, "admin_profile", {})
+            await send_message(chat_id, "Хорошо, пришли описание бизнеса заново одним сообщением. Можно писать своими словами.")
+            return
         photos = message.get("photo") or []
         if photos:
             data["greeting_photo_file_id"] = photos[-1]["file_id"]
@@ -955,7 +1171,7 @@ async def handle_message(message: dict):
             "CHEV AUTOMATION — онлайн-запись в Telegram.\n\n"
             "Клиентам: откройте персональную ссылку бизнеса.\n"
             "Владельцам: подключите уведомления по ссылке, которую выдал администратор, затем используйте /bookings.\n\n"
-            "Команда администратора для создания профиля: /create.\n"
+            "Команда администратора для создания профиля: /create (описание можно писать своими словами).\n"
             "Обновить фото: /setphoto slug; убрать фото: /removephoto slug.\n"
             "Изменить валюту: /setcurrency slug RUB.\n"
             "Ваш Telegram ID: /myid.",

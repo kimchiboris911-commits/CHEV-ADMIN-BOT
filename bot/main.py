@@ -210,7 +210,7 @@ CURRENCY_SYMBOLS = {
 
 CURRENCY_ALIASES = {
     "руб": "RUB", "рубль": "RUB", "рубли": "RUB", "рублей": "RUB", "₽": "RUB",
-    "доллар": "USD", "доллары": "USD", "долларов": "USD", "$": "USD", "долл": "USD",
+    "доллар": "USD", "доллары": "USD", "доллоры": "USD", "долларов": "USD", "$": "USD", "долл": "USD",
     "евро": "EUR", "€": "EUR", "фунт": "GBP", "фунты": "GBP", "£": "GBP",
     "тенге": "KZT", "₸": "KZT", "гривна": "UAH", "гривны": "UAH", "₴": "UAH",
     "лира": "TRY", "лиры": "TRY", "₺": "TRY", "дирхам": "AED", "дирхамы": "AED",
@@ -223,9 +223,13 @@ CURRENCY_ALIASES = {
 
 def normalize_currency(raw: str | None) -> str:
     value = (raw or "EUR").strip().upper()
-    alias = CURRENCY_ALIASES.get((raw or "").strip().lower())
+    lowered = (raw or "").strip().lower().replace("ё", "е")
+    alias = CURRENCY_ALIASES.get(lowered)
     if alias:
         return alias
+    for phrase, code in sorted(CURRENCY_ALIASES.items(), key=lambda item: len(item[0]), reverse=True):
+        if phrase and phrase in lowered:
+            return code
     if value in CURRENCY_SYMBOLS:
         return value
     if re.fullmatch(r"[A-Z]{3}", value):
@@ -673,6 +677,7 @@ async def finish_booking(chat_id: int, user_id: int, session: dict, phone: str):
     when = f"{data['booking_date']} в {data['booking_time']}"
     shown_price = format_price(service.get("price"), business.get("currency"))
     price = f"\nСтоимость: {esc(shown_price)}" if shown_price else ""
+    owner_price = f"\nСтоимость: {esc(shown_price)}" if shown_price else ""
     await send_message(
         chat_id,
         f"✅ <b>Вы записаны!</b>\n\n"
@@ -691,7 +696,7 @@ async def finish_booking(chat_id: int, user_id: int, session: dict, phone: str):
                 int(owner_chat_id),
                 f"🔔 <b>Новая запись</b>\n\n"
                 f"Бизнес: {esc(business['name'])}\n"
-                f"Услуга: {esc(service['name'])}\n"
+                f"Услуга: {esc(service['name'])}{owner_price}\n"
                 f"Дата и время: <b>{esc(when)}</b>\n"
                 f"Клиент: {esc(data['customer_name'])}\n"
                 f"Телефон: {esc(phone)}\n"
@@ -906,7 +911,7 @@ async def admin_businesses(chat_id: int):
     rows = await db_get(
         "businesses",
         {
-            "select": "name,slug,timezone,owner_chat_id,is_active,created_at",
+            "select": "name,slug,timezone,currency,owner_chat_id,is_active,created_at",
             "order": "created_at.desc",
             "limit": "30",
         },
@@ -917,7 +922,9 @@ async def admin_businesses(chat_id: int):
     lines = ["<b>Созданные профили:</b>"]
     for row in rows:
         status = "уведомления подключены" if row.get("owner_chat_id") else "владелец ещё не подключил уведомления"
-        lines.append(f"• <b>{esc(row['name'])}</b> — <code>{esc(row['slug'])}</code>\n  {esc(status)}")
+        currency = row.get("currency") or "EUR"
+        symbol = CURRENCY_SYMBOLS.get(currency, currency)
+        lines.append(f"• <b>{esc(row['name'])}</b> — <code>{esc(row['slug'])}</code>\n  Валюта: {esc(currency)} ({esc(symbol)}) · {esc(status)}")
     await send_message(chat_id, "\n\n".join(lines))
 
 

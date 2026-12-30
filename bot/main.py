@@ -410,7 +410,8 @@ async def show_times(chat_id: int, user_id: int, session: dict, day: date):
         return
     business, service = business_rows[0], service_rows[0]
     timezone = ZoneInfo(business.get("timezone") or DEFAULT_TIMEZONE)
-    if day < datetime.now(timezone).date():
+    now_local = datetime.now(timezone)
+    if day < now_local.date():
         await send_message(chat_id, "Эта дата уже прошла. Выберите другой день.")
         await show_dates(chat_id, user_id, session)
         return
@@ -437,7 +438,7 @@ async def show_times(chat_id: int, user_id: int, session: dict, day: date):
     cursor = start_dt
     while cursor + timedelta(minutes=duration) <= close_dt:
         end_dt = cursor + timedelta(minutes=duration)
-        conflict = False
+        conflict = day == now_local.date() and cursor <= now_local.replace(tzinfo=None)
         for booked in existing:
             booked_start = datetime.combine(day, parse_tg_time(booked["booking_time"]))
             booked_end = booked_start + timedelta(minutes=int(booked["duration_minutes"]))
@@ -504,6 +505,10 @@ async def finish_booking(chat_id: int, user_id: int, session: dict, phone: str):
                 "К сожалению, это время только что заняли. Выберите другое.",
                 remove_keyboard(),
             )
+            retry_data = dict(data)
+            retry_data.pop("booking_time", None)
+            retry_data.pop("customer_name", None)
+            await save_session(user_id, chat_id, "booking_date", retry_data)
             refreshed = await get_session(user_id)
             if refreshed:
                 await show_dates(chat_id, user_id, refreshed)

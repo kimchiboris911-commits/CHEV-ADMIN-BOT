@@ -56,6 +56,99 @@ create table public.businesses (
   close_time time not null default '18:00',
   slot_interval_minutes integer not null default 30 check (slot_interval_minutes between 5 and 120),
   days_ahead integer not null default 21 check (days_ahead between 1 and 60),
+  currency text not null default 'EUR' check (currency ~ '^[A-Z]{3}
+  owner_connect_token text unique,
+  owner_connected_at timestamptz,
+  created_by_telegram_id bigint not null,
+  is_active boolean not null default true,
+  created_at timestamptz not null default now(),
+  check (open_time < close_time),
+  check (cardinality(open_days) between 1 and 7)
+);
+
+create index businesses_owner_chat_id_idx on public.businesses(owner_chat_id);
+create index businesses_created_at_idx on public.businesses(created_at desc);
+
+create table public.services (
+  id uuid primary key default gen_random_uuid(),
+  business_id uuid not null references public.businesses(id) on delete cascade,
+  name text not null check (char_length(name) between 1 and 100),
+  duration_minutes integer not null check (duration_minutes between 5 and 480),
+  price text not null default '',
+  is_active boolean not null default true,
+  sort_order integer not null default 0,
+  created_at timestamptz not null default now()
+);
+
+create index services_business_active_idx on public.services(business_id, is_active, sort_order);
+
+create table public.bookings (
+  id uuid primary key default gen_random_uuid(),
+  business_id uuid not null references public.businesses(id) on delete cascade,
+  service_id uuid references public.services(id) on delete set null,
+  service_name text not null,
+  service_price text not null default '',
+  customer_chat_id bigint not null,
+  customer_name text not null check (char_length(customer_name) between 2 and 80),
+  customer_phone text not null,
+  booking_date date not null,
+  booking_time time not null,
+  duration_minutes integer not null check (duration_minutes between 5 and 480),
+  status text not null default 'confirmed' check (status in ('pending', 'confirmed', 'cancelled')),
+  created_at timestamptz not null default now(),
+  booking_period tsrange generated always as (
+    tsrange(
+      booking_date + booking_time,
+      booking_date + booking_time + (duration_minutes * interval '1 minute'),
+      '[)'
+    )
+  ) stored
+);
+
+alter table public.bookings
+  add constraint bookings_no_overlapping_active
+  exclude using gist (
+    business_id with =,
+    booking_period with &&
+  )
+  where (status in ('pending', 'confirmed'));
+
+create index bookings_business_date_idx on public.bookings(business_id, booking_date, booking_time);
+create index bookings_customer_idx on public.bookings(customer_chat_id);
+
+create table public.bot_sessions (
+  telegram_user_id bigint primary key,
+  chat_id bigint not null,
+  state text not null,
+  data jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+
+create index bot_sessions_updated_at_idx on public.bot_sessions(updated_at);
+
+-- Every exposed table has RLS. Only the server holding CHEV_DB_API_KEY can use it.
+do $$
+declare
+  table_name text;
+begin
+  foreach table_name in array array['businesses', 'services', 'bookings', 'bot_sessions']
+  loop
+    execute format('alter table public.%I enable row level security', table_name);
+    execute format('alter table public.%I force row level security', table_name);
+    execute format(
+      'create policy chev_bot_server_only on public.%I for all to anon using (private.chev_api_key_ok()) with check (private.chev_api_key_ok())',
+      table_name
+    );
+    execute format('revoke all on table public.%I from public, authenticated', table_name);
+    execute format('grant select, insert, update, delete on table public.%I to anon', table_name);
+  end loop;
+end
+$$;
+
+grant usage on schema public to anon;
+),
+  greeting_photo_file_id text,
+  greeting_text text not null default 'Здравствуйте! Это онлайн-запись в {business_name}.',
   owner_chat_id bigint,
   owner_connect_token text unique,
   owner_connected_at timestamptz,

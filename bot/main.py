@@ -255,17 +255,17 @@ def format_price(raw: str | None, currency: str | None) -> str:
 def parse_services(raw: str) -> list[dict]:
     services = []
     for line in raw.splitlines():
-        line = re.sub(r"^[•*\\-–—\\s]+", "", line).strip()
+        line = re.sub(r"^[•*\-–—\s]+", "", line).strip()
         if not line:
             continue
         if "|" in line:
             parts = [part.strip() for part in line.split("|", 2)]
         else:
-            parts = [part.strip() for part in re.split(r"\\s+[—–-]\\s+", line, maxsplit=2)]
+            parts = [part.strip() for part in re.split(r"\s+[—–-]\s+", line, maxsplit=2)]
         if len(parts) < 2:
             raise ValueError(f"Не понял услугу «{line}». Используй формат: Название | минуты | цена.")
         name = parts[0]
-        duration_match = re.search(r"\\d{1,3}", parts[1])
+        duration_match = re.search(r"\d{1,3}", parts[1])
         if not duration_match:
             raise ValueError(f"Не понял длительность услуги «{name}». Укажи минуты.")
         duration = int(duration_match.group(0))
@@ -309,16 +309,16 @@ def parse_business_message(raw: str) -> dict:
         line = source_line.strip()
         if not line:
             continue
-        match = re.match(r"^([^:=]{2,40})\\s*[:=]\\s*(.*)$", line)
+        match = re.match(r"^([^:=]{2,40})\s*[:=]\s*(.*)$", line)
         if match:
-            label = re.sub(r"\\s+", " ", match.group(1).strip().lower())
+            label = re.sub(r"\s+", " ", match.group(1).strip().lower())
             field = field_by_label.get(label)
             if field:
                 in_services = field == "services"
                 value = match.group(2).strip()
                 if field == "services" and value:
                     service_lines.extend(
-                        part.strip() for part in re.split(r"\\s*;\\s*", value) if part.strip()
+                        part.strip() for part in re.split(r"\s*;\s*", value) if part.strip()
                     )
                 elif field != "services":
                     values[field] = value
@@ -326,7 +326,7 @@ def parse_business_message(raw: str) -> dict:
         if in_services:
             service_lines.append(line)
             continue
-        if re.search(r"\\s*[|—–]\\s*\\d{1,3}\\s*(?:мин)?", line, re.I):
+        if re.search(r"\s*[|—–]\s*\d{1,3}\s*(?:мин)?", line, re.I):
             service_lines.append(line)
             continue
         if "name" not in values:
@@ -339,7 +339,7 @@ def parse_business_message(raw: str) -> dict:
     if "hours" not in values or not values["hours"]:
         raise ValueError("Не нашёл рабочее время. Добавь строку «Время: 09:00-18:00».")
     opening, closing = parse_hours(values["hours"])
-    services = parse_services("\\n".join(service_lines))
+    services = parse_services("\n".join(service_lines))
 
     if values.get("days"):
         open_days = parse_days(values["days"])
@@ -354,7 +354,7 @@ def parse_business_message(raw: str) -> dict:
 
     interval = 30
     if values.get("interval"):
-        interval_match = re.search(r"\\d+", values["interval"])
+        interval_match = re.search(r"\d+", values["interval"])
         if not interval_match or not 5 <= int(interval_match.group(0)) <= 120:
             raise ValueError("Интервал записи должен быть от 5 до 120 минут.")
         interval = int(interval_match.group(0))
@@ -477,8 +477,8 @@ async def start_booking(chat_id: int, user_id: int, slug: str):
         "booking_service",
         {"business_id": business["id"], "business_name": business["name"]},
     )
-    caption = (business.get("greeting_text") or "Здравствуйте! Это онлайн-запись в {business_name}.")
-        .replace("{business_name}", esc(business["name"]))
+    caption_template = business.get("greeting_text") or "Здравствуйте! Это онлайн-запись в {business_name}."
+    caption = caption_template.replace("{business_name}", esc(business["name"]))
     caption += "\n\nВыберите услугу:"
     if business.get("greeting_photo_file_id"):
         await send_photo(chat_id, business["greeting_photo_file_id"], caption, inline_keyboard(rows))
@@ -763,8 +763,8 @@ async def start_admin_wizard(chat_id: int, user_id: int):
     await save_session(user_id, chat_id, "admin_profile", {})
     await send_message(
         chat_id,
-        "Создаём профиль бизнеса. Теперь все настройки можно отправить одним сообщением.\\n\\n"
-        "<b>Скопируй шаблон и заполни:</b>\\n"
+        "Создаём профиль бизнеса. Теперь все настройки можно отправить одним сообщением.\n\n"
+        "<b>Скопируй шаблон и заполни:</b>\n"
         "<code>Название: Studio Aurora\n"
         "Услуги:\n"
         "Консультация | 60 | 2500\n"
@@ -773,10 +773,10 @@ async def start_admin_wizard(chat_id: int, user_id: int):
         "Время: 09:00-18:00\n"
         "Дни: пн-пт\n"
         "Часовой пояс: Europe/Moscow\n"
-        "Интервал: 30</code>\\n\\n"
+        "Интервал: 30</code>\n\n"
         "Можно указать валюту кодом или названием: RUB, USD, EUR, GBP, KZT, UAH и другие. "
-        "Если дни не указаны — поставлю Пн–Пт; часовой пояс по умолчанию Europe/Amsterdam; валюта по умолчанию EUR.\\n\\n"
-        "После сообщения попрошу прислать фото приветствия или пропустить шаг командой /skip.\\n"
+        "Если дни не указаны — поставлю Пн–Пт; часовой пояс по умолчанию Europe/Amsterdam; валюта по умолчанию EUR.\n\n"
+        "После сообщения попрошу прислать фото приветствия или пропустить шаг командой /skip.\n"
         "Отмена: /cancel",
     )
 
@@ -794,8 +794,8 @@ async def handle_admin_step(message: dict, session: dict):
         except ValueError as exc:
             await send_message(
                 chat_id,
-                f"Не удалось разобрать сообщение: {esc(str(exc))}\\n\\n"
-                "Отправь исправленный вариант одним сообщением. Пример:\\n"
+                f"Не удалось разобрать сообщение: {esc(str(exc))}\n\n"
+                "Отправь исправленный вариант одним сообщением. Пример:\n"
                 "<code>Название: Studio Aurora\n"
                 "Услуги:\n"
                 "Консультация | 60 | 2500\n"
@@ -809,21 +809,21 @@ async def handle_admin_step(message: dict, session: dict):
         data.update(parsed)
         await save_session(user_id, chat_id, "admin_photo", data)
         days_text = ", ".join(["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"][i] for i in data["open_days"])
-        services_text = "\\n".join(
+        services_text = "\n".join(
             f"• {esc(item['name'])} — {item['duration_minutes']} мин"
             + (f", {esc(format_price(item.get('price'), data['currency']))}" if item.get("price") else "")
             for item in data["services"]
         )
         await send_message(
             chat_id,
-            f"✅ <b>Данные распознаны:</b>\\n\\n"
-            f"Название: <b>{esc(data['business_name'])}</b>\\n"
-            f"Валюта: <b>{esc(data['currency'])} ({esc(CURRENCY_SYMBOLS.get(data['currency'], data['currency']))})</b>\\n"
-            f"Время: {esc(data['open_time'])}–{esc(data['close_time'])}\\n"
-            f"Дни: {esc(days_text)}\\n"
-            f"Часовой пояс: <code>{esc(data['timezone'])}</code>\\n"
-            f"Интервал: {data['slot_interval_minutes']} мин\\n\\n"
-            f"<b>Услуги:</b>\\n{services_text}\\n\\n"
+            f"✅ <b>Данные распознаны:</b>\n\n"
+            f"Название: <b>{esc(data['business_name'])}</b>\n"
+            f"Валюта: <b>{esc(data['currency'])} ({esc(CURRENCY_SYMBOLS.get(data['currency'], data['currency']))})</b>\n"
+            f"Время: {esc(data['open_time'])}–{esc(data['close_time'])}\n"
+            f"Дни: {esc(days_text)}\n"
+            f"Часовой пояс: <code>{esc(data['timezone'])}</code>\n"
+            f"Интервал: {data['slot_interval_minutes']} мин\n\n"
+            f"<b>Услуги:</b>\n{services_text}\n\n"
             "Теперь отправь фото, которое увидят клиенты при открытии ссылки записи. "
             "Оно будет показано над приветствием. Если фото не нужно, отправь /skip.",
         )

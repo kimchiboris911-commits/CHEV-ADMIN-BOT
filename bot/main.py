@@ -956,7 +956,8 @@ async def handle_message(message: dict):
             "Клиентам: откройте персональную ссылку бизнеса.\n"
             "Владельцам: подключите уведомления по ссылке, которую выдал администратор, затем используйте /bookings.\n\n"
             "Команда администратора для создания профиля: /create.\n"
-            "Обновить фото приветствия: /setphoto slug; убрать фото: /removephoto slug.\n"
+            "Обновить фото: /setphoto slug; убрать фото: /removephoto slug.\n"
+            "Изменить валюту: /setcurrency slug RUB.\n"
             "Ваш Telegram ID: /myid.",
         )
         return
@@ -1018,6 +1019,27 @@ async def handle_message(message: dict):
             return
         await db_patch("businesses", {"id": f"eq.{rows[0]['id']}"}, {"greeting_photo_file_id": None})
         await send_message(chat_id, f"Фото приветствия для <b>{esc(rows[0]['name'])}</b> удалено.")
+        return
+    if command == "/setcurrency":
+        if not is_admin(user_id):
+            await send_message(chat_id, "Команда доступна только администратору.")
+            return
+        parts = args.split(maxsplit=1)
+        if len(parts) != 2:
+            await send_message(chat_id, "Формат: /setcurrency slug RUB")
+            return
+        try:
+            currency = normalize_currency(parts[1])
+        except ValueError as exc:
+            await send_message(chat_id, esc(str(exc)))
+            return
+        rows = await db_get("businesses", {"select": "id,name", "slug": f"eq.{parts[0]}", "limit": "1"})
+        if not rows:
+            await send_message(chat_id, "Бизнес с таким slug не найден.")
+            return
+        await db_patch("businesses", {"id": f"eq.{rows[0]['id']}"}, {"currency": currency})
+        symbol = CURRENCY_SYMBOLS.get(currency, currency)
+        await send_message(chat_id, f"✅ Валюта для <b>{esc(rows[0]['name'])}</b> изменена на {esc(currency)} ({esc(symbol)}).")
         return
     if command == "/bookings":
         await owner_bookings(chat_id, user_id)

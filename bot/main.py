@@ -397,7 +397,7 @@ def _duration_minutes(value: str, allow_bare_number: bool = False) -> int | None
 def _parse_service_lines(lines: list[str]) -> list[dict]:
     services = []
     for original in lines:
-        line = re.sub(r"^[•*\\-–—\s]+", "", (original or "")).strip()
+        line = re.sub(r"^[•*\-–—\s]+", "", (original or "")).strip()
         if not line:
             continue
 
@@ -1043,7 +1043,11 @@ async def handle_admin_step(message: dict, session: dict):
         if photos:
             data["greeting_photo_file_id"] = photos[-1]["file_id"]
         previous = data.get("raw_description", "")
-        combined = (previous + "\n" + text).strip() if previous else text
+        is_new_description = bool(
+            re.search(r"(?im)^\s*(?:название|название бизнеса)\s*[:=]", text)
+            or re.search(r"(?i)\b(?:мой|наш)\s+(?:бизнес|салон|студия|кабинет|центр|компания)\s+(?:называется|называеться|под\s+названием)\b", text)
+        )
+        combined = text if (not previous or is_new_description) else (previous + "\n" + text).strip()
         if not combined:
             await send_message(chat_id, "Пришли текст блогера или перешли его сообщение.")
             return

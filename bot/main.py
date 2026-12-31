@@ -524,7 +524,7 @@ business_name (строка или null), services (массив объекто�
 open_time и close_time (HH:MM или null), open_days (числа 0..6), timezone, currency,
 slot_interval_minutes, greeting_text, owner_username, clarification.
 Понимай русский разговорный текст, опечатки, пересланные сообщения и подписи к фото.
-Извлекай получателя заявок из фраз «заявки на @username», «принимать заявки @username», «уведомления сюда @username».
+Извлекай получателя заявок из фраз «заявки на @username», «принимать заявки @username», «заявки принимаю на юз @username», «на юзера @username», «уведомления сюда @username».
 Сохраняй username без @. Не путай username канала/ссылки/упоминания с получателем, если контекст не говорит, что туда принимать заявки.
 Не выдумывай длительность, цены, часы и дни. Услуга должна иметь явную длительность.
 Цены необязательны, при отсутствии верни пустую строку.
@@ -1579,6 +1579,7 @@ async def healthz():
         "database_configured": bool(SUPABASE_URL and SUPABASE_API_KEY and CHEV_DB_API_KEY),
         "telegram_configured": bool(BOT_TOKEN),
         "webhook_configured": bool(BOT_TOKEN and PUBLIC_BASE_URL and WEBHOOK_SECRET),
+        "ai_configured": bool(OPENAI_API_KEY),
     }
 
 

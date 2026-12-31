@@ -817,11 +817,11 @@ async def start_booking(chat_id: int, user_id: int, slug: str):
         await send_message(chat_id, caption, inline_keyboard(rows))
 
 
-async def connect_owner(chat_id: int, user_id: int, token: str):
+async def connect_owner(chat_id: int, user_id: int, token: str, username: str | None = None):
     rows = await db_get(
         "businesses",
         {
-            "select": "id,name",
+            "select": "id,name,slug,owner_username",
             "owner_connect_token": f"eq.{token}",
             "is_active": "eq.true",
             "limit": "1",
@@ -831,18 +831,30 @@ async def connect_owner(chat_id: int, user_id: int, token: str):
         await send_message(chat_id, "Ссылка подключения уже использована или недействительна.")
         return
     business = rows[0]
+    expected_username = (business.get("owner_username") or "").lstrip("@").lower()
+    actual_username = (username or "").lstrip("@").lower()
+    if expected_username and expected_username != actual_username:
+        await send_message(
+            chat_id,
+            f"Эта ссылка предназначена для @{esc(expected_username)}. Откройте её из нужного Telegram-аккаунта.",
+        )
+        return
     await db_patch(
         "businesses",
         {"id": f"eq.{business['id']}"},
         {
             "owner_chat_id": user_id,
+            "owner_connected_username": actual_username or None,
             "owner_connect_token": None,
             "owner_connected_at": datetime.utcnow().isoformat() + "Z",
         },
     )
+    booking_url = f"https://t.me/{bot_username}?start=b_{business['slug']}"
     await send_message(
         chat_id,
-        f"Готово! Уведомления о новых записях для <b>{esc(business['name'])}</b> будут приходить сюда.\n\nКоманда /bookings покажет ближайшие записи.",
+        f"Готово! Уведомления о новых заявках для <b>{esc(business['name'])}</b> будут приходить сюда.\\n\\n"
+        f"<b>Ваша ссылка для клиентов:</b>\\n{booking_url}\\n\\n"
+        "Разместите её в описании канала. Ближайшие записи доступны командой /bookings.",
         remove_keyboard(),
     )
 

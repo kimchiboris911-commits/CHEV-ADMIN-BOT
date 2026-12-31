@@ -6,6 +6,7 @@ import logging
 import os
 import re
 import secrets
+from urllib.parse import parse_qsl
 from contextlib import asynccontextmanager
 from datetime import date, datetime, time, timedelta
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -1362,7 +1363,7 @@ def verify_webapp_init_data(init_data: str) -> dict:
     if not BOT_TOKEN or not init_data:
         raise HTTPException(status_code=401, detail="Откройте запись через Telegram.")
     try:
-        pairs = dict(item.split("=", 1) for item in init_data.split("&") if "=" in item)
+        pairs = dict(parse_qsl(init_data, keep_blank_values=True))
         received_hash = pairs.pop("hash", "")
         auth_date = int(pairs.get("auth_date", "0"))
         if not received_hash or abs(datetime.utcnow().timestamp() - auth_date) > 86400:
@@ -1402,7 +1403,7 @@ const slug=location.pathname.split('/').pop();const initData=tg?.initData||'';
 let business=null,services=[],service=null,day=null,slot=null;
 const $=id=>document.getElementById(id);
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-async function api(path,body){const r=await fetch(path,{method:body?'POST':'GET',headers:{'Content-Type':'application/json'},body:body?JSON.stringify({...body,init_data:initData}):undefined});const d=await r.json();if(!r.ok)throw Error(d.detail||'Ошибка загрузки');return d;}
+async function api(path,body){const url=body?path:path+(path.includes('?')?'&':'?')+'init_data='+encodeURIComponent(initData);const r=await fetch(url,{method:body?'POST':'GET',headers:{'Content-Type':'application/json'},body:body?JSON.stringify({...body,init_data:initData}):undefined});const d=await r.json();if(!r.ok)throw Error(d.detail||'Ошибка загрузки');return d;}
 function dateLabel(s){const d=new Date(s+'T12:00:00');return d.toLocaleDateString('ru-RU',{weekday:'short',day:'numeric',month:'short'});}
 function updateSummary(){const ready=service&&day&&slot;$('summary').classList.toggle('hidden',!ready);if(ready)$('summary').innerHTML='<b>Ваша запись</b><br>'+esc(service.name)+'<br>'+esc(dateLabel(day))+' · '+esc(slot);$('submit').disabled=!(ready&&$('name').value.trim().length>=2&&$('phone').value.trim().length>=6);}
 async function loadDates(){if(!service)return;$('dates').innerHTML='<div class="notice">Загружаем даты…</div>';$('slots').innerHTML='<div class="notice">Выберите дату</div>';day=null;slot=null;const data=await api('/api/miniapp/'+slug+'/dates?service_id='+encodeURIComponent(service.id));$('dates').innerHTML='';data.dates.forEach(d=>{const b=document.createElement('button');b.className='date';b.innerHTML=esc(dateLabel(d));b.onclick=()=>{day=d;slot=null;document.querySelectorAll('.date').forEach(x=>x.classList.remove('selected'));b.classList.add('selected');loadSlots();};$('dates').append(b);});if(!data.dates.length)$('dates').innerHTML='<div class="notice">Нет доступных дат.</div>';updateSummary();}

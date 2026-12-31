@@ -1555,38 +1555,216 @@ def verify_webapp_init_data(init_data: str) -> dict:
 
 
 MINI_APP_HTML = r"""<!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#101114"><title>Онлайн-запись</title>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#f7faf4">
+<title>Онлайн-запись</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-:root{color-scheme:dark;--bg:#101114;--panel:#191b20;--muted:#9296a1;--text:#f7f7f8;--accent:#d9ff55;--line:#2a2d34;--radius:18px}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}main{max-width:560px;margin:auto;padding:22px 18px 34px}.brand{font-size:12px;letter-spacing:.16em;color:var(--accent);font-weight:800;text-transform:uppercase}.heading{font-size:27px;font-weight:750;letter-spacing:-.04em;margin:10px 0 5px}.sub{color:var(--muted);line-height:1.45;margin:0 0 24px}.step{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin:25px 0 12px}.cards{display:grid;gap:10px}.service,.date,.slot{border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:var(--radius);padding:15px;text-align:left;width:100%;font:inherit;cursor:pointer}.service.selected,.date.selected,.slot.selected{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}.service strong{display:block;font-size:15px;margin-bottom:6px}.meta{color:var(--muted);font-size:13px}.dates{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.date{text-align:center;padding:13px 5px;font-size:13px}.slots{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.slot{text-align:center;padding:13px 5px}.field{width:100%;border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:14px;padding:15px;font:inherit;margin:5px 0 10px;outline:none}.field:focus{border-color:var(--accent)}.primary{width:100%;border:0;border-radius:16px;background:var(--accent);color:#111;padding:17px;font-weight:800;font-size:15px;margin-top:18px;cursor:pointer}.primary:disabled{opacity:.45}.hidden{display:none!important}.notice{color:var(--muted);text-align:center;padding:28px 8px;line-height:1.5}.summary{background:var(--panel);border:1px solid var(--line);padding:15px;border-radius:16px;line-height:1.7;margin-top:15px}.error{color:#ff8585;margin:12px 0}.success{text-align:center;padding:50px 12px}.success .check{font-size:42px;color:var(--accent)}.success h2{font-size:25px}
-</style></head><body><main>
-<div class="brand">CHEV AUTOMATION</div><div class="heading" id="business">Онлайн-запись</div><p class="sub" id="intro">Выберите удобную услугу и время.</p>
-<div id="booking">
-<div class="step">01 / Услуга</div><div id="services" class="cards"><div class="notice">Загружаем услуги…</div></div>
-<div class="step">02 / Дата</div><div id="dates" class="dates"><div class="notice">Выберите услугу</div></div>
-<div class="step">03 / Время</div><div id="slots" class="slots"><div class="notice">Сначала выберите дату</div></div>
-<div class="step">04 / Контактные данные</div><input id="name" class="field" placeholder="Ваше имя" maxlength="80" autocomplete="name"><input id="phone" class="field" placeholder="Номер телефона" type="tel" autocomplete="tel">
-<div id="summary" class="summary hidden"></div><div id="error" class="error"></div><button id="submit" class="primary" disabled>Подтвердить запись</button>
-</div><div id="success" class="success hidden"><div class="check">✓</div><h2>Вы записаны!</h2><p class="sub" id="successText"></p><button class="primary" onclick="Telegram.WebApp.close()">Готово</button></div>
+:root{
+ color-scheme:light;
+ --bg:#f7faf4;--surface:#ffffff;--ink:#203126;--muted:#758176;
+ --sage:#86ad7b;--sage-dark:#648b5b;--sage-soft:#e8f2e3;--line:#e6ece2;
+ --shadow:0 12px 34px rgba(37,58,39,.07);--r:24px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{background:var(--bg);scroll-behavior:smooth}
+body{margin:0;background:radial-gradient(ellipse at 92% 0%,rgba(206,231,195,.34),transparent 34%),var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",sans-serif}
+button,input{font:inherit}
+main{width:100%;max-width:560px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) 20px calc(124px + env(safe-area-inset-bottom))}
+.topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:32px}
+.brand{font-size:12px;font-weight:850;letter-spacing:.15em;color:var(--ink)}
+.brand-mark{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;margin-right:8px;border-radius:10px;background:var(--sage-soft);color:var(--sage-dark);font-size:15px;vertical-align:middle}
+.secure{font-size:11px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.secure:before{content:"";width:6px;height:6px;border-radius:50%;background:#83b77a}
+.hero{margin-bottom:30px}
+.eyebrow{display:inline-flex;align-items:center;gap:7px;padding:7px 11px;border-radius:99px;background:var(--sage-soft);color:#55764e;font-size:10px;font-weight:850;letter-spacing:.12em;text-transform:uppercase}
+.eyebrow:before{content:"";width:6px;height:6px;background:var(--sage);border-radius:50%}
+h1{font-size:clamp(34px,9vw,48px);line-height:.99;letter-spacing:-.065em;font-weight:850;margin:17px 0 12px;max-width:470px}
+h1 span{color:var(--sage)}
+.intro{font-size:15px;line-height:1.55;color:var(--muted);margin:0;max-width:420px}
+.section{margin-top:29px}
+.section-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:13px}
+.section-title{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:800;letter-spacing:-.025em}
+.num{width:27px;height:27px;display:inline-flex;align-items:center;justify-content:center;border-radius:9px;background:var(--sage-soft);color:#5d8055;font-size:11px;font-weight:850}
+.hint{font-size:11px;color:#929b90}
+.services{display:grid;gap:10px}
+.service{position:relative;display:flex;align-items:center;gap:13px;width:100%;min-height:78px;padding:15px;border:1px solid var(--line);border-radius:19px;background:var(--surface);text-align:left;color:var(--ink);box-shadow:0 3px 12px rgba(37,58,39,.025);cursor:pointer;transition:border-color .18s,background .18s,transform .18s}
+.service:active,.date:active,.slot:active{transform:scale(.985)}
+.service.selected{border-color:#9cbe91;background:#f4f9f1;box-shadow:0 0 0 2px rgba(134,173,123,.12)}
+.service-icon{flex:0 0 43px;width:43px;height:43px;border-radius:14px;background:#f0f5ed;display:flex;align-items:center;justify-content:center;color:#64875b;font-size:19px}
+.service-copy{min-width:0;flex:1}
+.service strong{display:block;font-size:14px;line-height:1.25;font-weight:800;margin-bottom:5px}
+.service-meta{font-size:12px;color:var(--muted)}
+.service-price{font-size:13px;font-weight:800;color:#526e4d;white-space:nowrap}
+.radio{width:19px;height:19px;flex:0 0 19px;border:1.5px solid #d5dfd1;border-radius:50%;display:grid;place-items:center}
+.service.selected .radio{border-color:var(--sage-dark);background:var(--sage-dark)}
+.service.selected .radio:after{content:"";width:7px;height:7px;background:white;border-radius:50%}
+.dates{display:flex;gap:8px;overflow-x:auto;padding:2px 1px 8px;scrollbar-width:none}
+.dates::-webkit-scrollbar{display:none}
+.date{flex:0 0 62px;min-height:76px;border:1px solid var(--line);border-radius:17px;background:white;color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;cursor:pointer}
+.date .dow{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:750}
+.date .daynum{font-size:21px;font-weight:850;letter-spacing:-.04em}
+.date .month{font-size:10px;color:var(--muted)}
+.date.selected{background:#e8f2e3;border-color:#a6c69b;color:#29452c;box-shadow:inset 0 0 0 1px #a6c69b}
+.date.selected .dow,.date.selected .month{color:#64845c}
+.slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.slot{min-height:46px;border:1px solid var(--line);border-radius:14px;background:white;color:var(--ink);font-weight:750;font-size:13px;cursor:pointer;transition:.18s}
+.slot.selected{background:#e8f2e3;border-color:#9fbe94;color:#385d35;box-shadow:inset 0 0 0 1px #9fbe94}
+.empty{grid-column:1/-1;padding:19px 14px;border:1px dashed #dce5d8;border-radius:17px;color:var(--muted);font-size:13px;text-align:center;background:rgba(255,255,255,.55)}
+.form-card{padding:17px;border:1px solid var(--line);border-radius:21px;background:white;box-shadow:var(--shadow)}
+.field-label{display:block;font-size:11px;font-weight:800;color:#667366;margin:0 0 7px 2px}
+.field{display:block;width:100%;height:51px;border:1px solid #e6ece2;border-radius:14px;background:#f9fbf7;color:var(--ink);padding:0 14px;outline:none;margin:0 0 14px;font-size:14px;transition:border-color .18s,box-shadow .18s}
+.field:last-child{margin-bottom:0}
+.field:focus{border-color:#9cbd91;box-shadow:0 0 0 3px rgba(134,173,123,.14)}
+.field::placeholder{color:#a1aaa0}
+.summary{padding:16px 17px;border-radius:19px;background:#edf5e9;border:1px solid #dcebd5;margin-top:18px}
+.summary-label{font-size:10px;font-weight:850;letter-spacing:.12em;color:#698663;text-transform:uppercase;margin-bottom:8px}
+.summary-main{font-size:14px;font-weight:800;line-height:1.5}
+.summary-sub{font-size:12px;color:#6e806b;margin-top:3px}
+.error{font-size:12px;color:#b64b42;margin:12px 3px 0;min-height:17px}
+.bottom{position:fixed;z-index:5;bottom:0;left:0;right:0;padding:14px 20px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(247,250,244,0),rgba(247,250,244,.96) 18%,#f7faf4 100%)}
+.bottom-inner{max-width:520px;margin:0 auto}
+.primary{width:100%;min-height:57px;border:0;border-radius:18px;background:#c9e6bb;color:#203b25;font-size:15px;font-weight:850;letter-spacing:-.015em;box-shadow:0 8px 20px rgba(117,160,103,.18);cursor:pointer;transition:transform .16s,opacity .16s}
+.primary:active{transform:scale(.985)}
+.primary:disabled{opacity:.42;box-shadow:none;cursor:not-allowed}
+.button-note{text-align:center;color:#8b9689;font-size:10px;margin-top:8px}
+.hidden{display:none!important}
+.notice{padding:18px 12px;color:var(--muted);font-size:13px;text-align:center;border:1px dashed var(--line);border-radius:17px;background:rgba(255,255,255,.55)}
+.success{min-height:70vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:35px 8px}
+.success-icon{width:76px;height:76px;border-radius:26px;background:#e4f1de;color:#5e8b55;display:grid;place-items:center;font-size:35px;font-weight:700;margin-bottom:24px;box-shadow:0 12px 28px rgba(91,135,80,.12)}
+.success h2{font-size:34px;line-height:1;letter-spacing:-.06em;margin:0 0 12px}
+.success p{color:var(--muted);font-size:14px;line-height:1.6;max-width:310px;margin:0}
+.success .summary{width:100%;text-align:left;margin:24px 0}
+.success .primary{margin-top:18px}
+@media(min-width:520px){main{padding-left:26px;padding-right:26px}.hero{margin-bottom:38px}.section{margin-top:34px}}
+</style>
+</head>
+<body>
+<main>
+ <div class="topbar">
+  <div class="brand"><span class="brand-mark">C</span>CHEV AUTOMATION</div>
+  <div class="secure">Безопасная запись</div>
+ </div>
+ <section class="hero">
+  <div class="eyebrow">Запись онлайн</div>
+  <h1 id="heroTitle">Выберите<br><span>своё время.</span></h1>
+  <p class="intro" id="intro">Пара простых шагов — и встреча запланирована. Выберите услугу, дату и удобное время.</p>
+ </section>
+ <div id="booking">
+  <section class="section">
+   <div class="section-head"><div class="section-title"><span class="num">01</span>Выберите услугу</div><span class="hint">Один вариант</span></div>
+   <div id="services" class="services"><div class="notice">Подготавливаем услуги…</div></div>
+  </section>
+  <section class="section">
+   <div class="section-head"><div class="section-title"><span class="num">02</span>Удобная дата</div></div>
+   <div id="dates" class="dates"><div class="notice">Сначала выберите услугу</div></div>
+  </section>
+  <section class="section">
+   <div class="section-head"><div class="section-title"><span class="num">03</span>Свободное время</div><span class="hint" id="slotHint">Выберите дату</span></div>
+   <div id="slots" class="slots"><div class="empty">Доступное время появится после выбора даты</div></div>
+  </section>
+  <section class="section">
+   <div class="section-head"><div class="section-title"><span class="num">04</span>Ваши контакты</div></div>
+   <div class="form-card">
+    <label class="field-label" for="name">Как к вам обращаться</label>
+    <input id="name" class="field" placeholder="Ваше имя" maxlength="80" autocomplete="name">
+    <label class="field-label" for="phone">Номер телефона</label>
+    <input id="phone" class="field" placeholder="+7 999 123-45-67" type="tel" autocomplete="tel">
+   </div>
+  </section>
+  <div id="summary" class="summary hidden"></div>
+  <div id="error" class="error" role="alert"></div>
+ </div>
+ <section id="success" class="success hidden">
+  <div class="success-icon">✓</div>
+  <h2>Вы записаны!</h2>
+  <p>Всё готово. Детали вашей записи отправлены вам в Telegram.</p>
+  <div id="successSummary" class="summary"></div>
+  <button class="primary" onclick="Telegram.WebApp.close()">Вернуться в Telegram</button>
+ </section>
 </main>
+<div class="bottom" id="bottomBar"><div class="bottom-inner">
+ <button id="submit" class="primary" disabled>Подтвердить запись&nbsp; →</button>
+ <div class="button-note">Нажимая кнопку, вы подтверждаете запись</div>
+</div></div>
 <script>
-const tg=window.Telegram?.WebApp;tg?.ready();tg?.expand();
+const tg=window.Telegram?.WebApp;tg?.ready();tg?.expand();if(tg?.setHeaderColor)tg.setHeaderColor('#f7faf4');if(tg?.setBackgroundColor)tg.setBackgroundColor('#f7faf4');
 const slug=location.pathname.split('/').pop();const initData=tg?.initData||'';
 let business=null,services=[],service=null,day=null,slot=null;
 const $=id=>document.getElementById(id);
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-async function api(path,body){const url=body?path:path+(path.includes('?')?'&':'?')+'init_data='+encodeURIComponent(initData);const r=await fetch(url,{method:body?'POST':'GET',headers:{'Content-Type':'application/json'},body:body?JSON.stringify({...body,init_data:initData}):undefined});const d=await r.json();if(!r.ok)throw Error(d.detail||'Ошибка загрузки');return d;}
-function dateLabel(s){const d=new Date(s+'T12:00:00');return d.toLocaleDateString('ru-RU',{weekday:'short',day:'numeric',month:'short'});}
-function updateSummary(){const ready=service&&day&&slot;$('summary').classList.toggle('hidden',!ready);if(ready)$('summary').innerHTML='<b>Ваша запись</b><br>'+esc(service.name)+'<br>'+esc(dateLabel(day))+' · '+esc(slot);$('submit').disabled=!(ready&&$('name').value.trim().length>=2&&$('phone').value.trim().length>=6);}
-async function loadDates(){if(!service)return;$('dates').innerHTML='<div class="notice">Загружаем даты…</div>';$('slots').innerHTML='<div class="notice">Выберите дату</div>';day=null;slot=null;const data=await api('/api/miniapp/'+slug+'/dates?service_id='+encodeURIComponent(service.id));$('dates').innerHTML='';data.dates.forEach(d=>{const b=document.createElement('button');b.className='date';b.innerHTML=esc(dateLabel(d));b.onclick=()=>{day=d;slot=null;document.querySelectorAll('.date').forEach(x=>x.classList.remove('selected'));b.classList.add('selected');loadSlots();};$('dates').append(b);});if(!data.dates.length)$('dates').innerHTML='<div class="notice">Нет доступных дат.</div>';updateSummary();}
-async function loadSlots(){ $('slots').innerHTML='<div class="notice">Ищем свободное время…</div>';const data=await api('/api/miniapp/'+slug+'/slots',{service_id:service.id,date:day});$('slots').innerHTML='';data.slots.forEach(t=>{const b=document.createElement('button');b.className='slot';b.textContent=t;b.onclick=()=>{slot=t;document.querySelectorAll('.slot').forEach(x=>x.classList.remove('selected'));b.classList.add('selected');updateSummary();};$('slots').append(b);});if(!data.slots.length)$('slots').innerHTML='<div class="notice">На этот день свободного времени нет.</div>';updateSummary();}
-async function boot(){try{const d=await api('/api/miniapp/'+slug);business=d.business;services=d.services;$('business').textContent=business.name;const sc=business.scenario_type;$('intro').textContent=sc==='blogger_expert'?'Выберите формат консультации или созвона.':sc==='specialist'?'Выберите процедуру и удобное время.':'Выберите услугу и удобное время.';$('services').innerHTML='';services.forEach(s=>{const b=document.createElement('button');b.className='service';const price=s.price?'<span class="meta">'+esc(s.price)+'</span>':'';b.innerHTML='<strong>'+esc(s.name)+'</strong><span class="meta">'+s.duration_minutes+' мин</span> '+price;b.onclick=()=>{service=s;document.querySelectorAll('.service').forEach(x=>x.classList.remove('selected'));b.classList.add('selected');loadDates().catch(showError);};$('services').append(b);});}catch(e){$('booking').innerHTML='<div class="notice">'+esc(e.message)+'</div>';}}
-function showError(e){$('error').textContent=e.message;}
+async function api(path,body){const url=body?path:path+(path.includes('?')?'&':'?')+'init_data='+encodeURIComponent(initData);const r=await fetch(url,{method:body?'POST':'GET',headers:{'Content-Type':'application/json'},body:body?JSON.stringify({...body,init_data:initData}):undefined});const d=await r.json();if(!r.ok)throw Error(d.detail||'Не удалось выполнить запрос');return d;}
+function dateParts(value){const d=new Date(value+'T12:00:00');return {dow:d.toLocaleDateString('ru-RU',{weekday:'short'}),day:d.toLocaleDateString('ru-RU',{day:'numeric'}),month:d.toLocaleDateString('ru-RU',{month:'short'})};}
+function dateLabel(value){const d=new Date(value+'T12:00:00');return d.toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'});}
+function updateSummary(){
+ const ready=service&&day&&slot;
+ $('summary').classList.toggle('hidden',!ready);
+ if(ready)$('summary').innerHTML='<div class="summary-label">Ваша запись</div><div class="summary-main">'+esc(service.name)+'</div><div class="summary-sub">'+esc(dateLabel(day))+' · '+esc(slot)+'</div>';
+ $('submit').disabled=!(ready&&$('name').value.trim().length>=2&&$('phone').value.trim().length>=6);
+}
+function haptic(){try{tg?.HapticFeedback?.selectionChanged()}catch(e){}}
+async function loadDates(){
+ if(!service)return;
+ $('dates').innerHTML='<div class="notice">Подбираем доступные даты…</div>';
+ $('slots').innerHTML='<div class="empty">Выберите дату, чтобы увидеть свободное время</div>';
+ $('slotHint').textContent='Выберите дату';day=null;slot=null;
+ const data=await api('/api/miniapp/'+slug+'/dates?service_id='+encodeURIComponent(service.id));
+ $('dates').innerHTML='';
+ data.dates.forEach(d=>{
+  const p=dateParts(d),b=document.createElement('button');b.className='date';b.innerHTML='<span class="dow">'+esc(p.dow)+'</span><span class="daynum">'+esc(p.day)+'</span><span class="month">'+esc(p.month)+'</span>';
+  b.onclick=()=>{day=d;slot=null;haptic();document.querySelectorAll('.date').forEach(x=>x.classList.remove('selected'));b.classList.add('selected');$('slotHint').textContent=p.day+' '+p.month;loadSlots().catch(showError);};
+  $('dates').append(b);
+ });
+ if(!data.dates.length)$('dates').innerHTML='<div class="empty">Пока нет доступных дат для записи.</div>';
+ updateSummary();
+}
+async function loadSlots(){
+ $('slots').innerHTML='<div class="empty">Ищем свободное время…</div>';
+ const data=await api('/api/miniapp/'+slug+'/slots',{service_id:service.id,date:day});
+ $('slots').innerHTML='';
+ data.slots.forEach(t=>{
+  const b=document.createElement('button');b.className='slot';b.textContent=t;
+  b.onclick=()=>{slot=t;haptic();document.querySelectorAll('.slot').forEach(x=>x.classList.remove('selected'));b.classList.add('selected');updateSummary();};
+  $('slots').append(b);
+ });
+ if(!data.slots.length)$('slots').innerHTML='<div class="empty">На эту дату свободного времени нет. Попробуйте выбрать другой день.</div>';
+ updateSummary();
+}
+async function boot(){
+ try{
+  const d=await api('/api/miniapp/'+slug);business=d.business;services=d.services;
+  $('heroTitle').innerHTML='Запланируйте<br><span>свою встречу.</span>';
+  const sc=business.scenario_type;
+  $('intro').textContent=sc==='blogger_expert'?'Выберите формат консультации, дату и время. Остальное мы организуем.':sc==='specialist'?'Выберите процедуру и удобное время. Запись займёт всего минуту.':'Выберите услугу и удобное время. Запись займёт всего минуту.';
+  $('services').innerHTML='';
+  if(!services.length){$('services').innerHTML='<div class="empty">Сейчас нет доступных услуг. Попробуйте позже.</div>';return;}
+  services.forEach((s,index)=>{
+   const b=document.createElement('button');b.className='service';
+   const icons=['✳','◈','✦','○'];const price=s.price?'<span class="service-price">'+esc(s.price)+'</span>':'';
+   b.innerHTML='<span class="service-icon">'+icons[index%icons.length]+'</span><span class="service-copy"><strong>'+esc(s.name)+'</strong><span class="service-meta">'+Number(s.duration_minutes)+' минут</span></span>'+price+'<span class="radio"></span>';
+   b.onclick=()=>{service=s;haptic();document.querySelectorAll('.service').forEach(x=>x.classList.remove('selected'));b.classList.add('selected');loadDates().catch(showError);};
+   $('services').append(b);
+  });
+ }catch(e){$('booking').innerHTML='<div class="notice">'+esc(e.message)+'</div>';$('bottomBar').classList.add('hidden');}
+}
+function showError(e){$('error').textContent=e.message||'Произошла ошибка. Попробуйте ещё раз.';}
 $('name').addEventListener('input',updateSummary);$('phone').addEventListener('input',updateSummary);
-$('submit').onclick=async()=>{try{$('submit').disabled=true;$('submit').textContent='Отправляем…';const d=await api('/api/miniapp/'+slug+'/book',{service_id:service.id,date:day,time:slot,name:$('name').value.trim(),phone:$('phone').value.trim()});$('booking').classList.add('hidden');$('successText').textContent=business.name+' · '+service.name+' · '+dateLabel(day)+' в '+slot;$('success').classList.remove('hidden');}catch(e){showError(e);$('submit').disabled=false;}finally{$('submit').textContent='Подтвердить запись';}};
+$('submit').onclick=async()=>{
+ try{
+  $('submit').disabled=true;$('submit').textContent='Подтверждаем запись…';$('error').textContent='';
+  await api('/api/miniapp/'+slug+'/book',{service_id:service.id,date:day,time:slot,name:$('name').value.trim(),phone:$('phone').value.trim()});
+  $('booking').classList.add('hidden');$('bottomBar').classList.add('hidden');
+  $('successSummary').innerHTML='<div class="summary-label">Подтверждение</div><div class="summary-main">'+esc(service.name)+'</div><div class="summary-sub">'+esc(dateLabel(day))+' · '+esc(slot)+'</div><div class="summary-sub">'+esc($('name').value.trim())+' · '+esc($('phone').value.trim())+'</div>';
+  $('success').classList.remove('hidden');try{tg?.HapticFeedback?.notificationOccurred('success')}catch(e){}
+ }catch(e){showError(e);$('submit').disabled=false;try{tg?.HapticFeedback?.notificationOccurred('error')}catch(x){}}
+ finally{$('submit').textContent='Подтвердить запись  →';}
+};
 boot();
-</script></body></html>"""
+</script>
+</body></html>"""
 
 
 async def miniapp_business(slug: str):

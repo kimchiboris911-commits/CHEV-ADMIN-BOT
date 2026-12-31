@@ -154,6 +154,7 @@ grant usage on schema public to anon;
   owner_connected_at timestamptz,
   owner_username text,
   owner_connected_username text,
+  scenario_type text not null default 'business' check (scenario_type in ('blogger_expert','business','specialist','custom')),
   created_by_telegram_id bigint not null,
   is_active boolean not null default true,
   created_at timestamptz not null default now(),

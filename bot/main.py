@@ -560,7 +560,9 @@ async def start_booking(chat_id: int, user_id: int, slug: str):
     )
     caption_template = business.get("greeting_text") or "Здравствуйте! Это онлайн-запись в {business_name}."
     caption = caption_template.replace("{business_name}", esc(business["name"]))
-    scenario = business.get("scenario_type") or "business"\n    prompt = "Выберите формат консультации или созвона:" if scenario == "blogger_expert" else ("Выберите процедуру:" if scenario == "specialist" else "Выберите услугу:")\n    caption += "\n\n" + prompt
+    scenario = business.get("scenario_type") or "business"
+    prompt = "Выберите формат консультации или созвона:" if scenario == "blogger_expert" else ("Выберите процедуру:" if scenario == "specialist" else "Выберите услугу:")
+    caption += "\n\n" + prompt
     if business.get("greeting_photo_file_id"):
         await send_photo(chat_id, business["greeting_photo_file_id"], caption, inline_keyboard(rows))
     else:
@@ -895,10 +897,10 @@ async def handle_admin_step(message: dict, session: dict):
             await save_session(user_id, chat_id, "admin_profile", data)
             scenario = data.get("scenario_type", "business")
             examples = {
-                "blogger_expert": "Пример: «Максим, консультации по РКО. Услуги: разбор 30 минут — 3000 рублей, консультация 60 минут — 6000 рублей. Работаю пн-пт с 10 до 19. Заявки на @maxim»",
-                "business": "Пример: «Студия Аврора. Услуги: консультация 30 минут, услуга 60 минут. Работаем пн-сб с 9 до 18. Валюта рубли.»",
-                "specialist": "Пример: «Мастер Анна. Услуги: стрижка 60 минут, окрашивание 120 минут. Работаю вт-вс с 10 до 20.»",
-                "custom": "Пример: «Название: Проект. Услуги: консультация 30 минут. Дни: пн-пт. Время: 09:00-18:00.»",
+                "blogger_expert": "Пример:\\nНазвание: Максим РКО\\nУслуги:\\nРазбор | 30 | 3000 RUB\\nКонсультация | 60 | 6000 RUB\\nДни: пн-пт\\nВремя: 10:00-19:00\\nЗаявки принимаю на @maxim",
+                "business": "Пример:\\nНазвание: Студия Аврора\\nУслуги:\\nКонсультация | 30 | 1500 RUB\\nКомплексная услуга | 60 | 3000 RUB\\nДни: пн-сб\\nВремя: 09:00-18:00\\nВалюта: RUB",
+                "specialist": "Пример:\\nНазвание: Мастер Анна\\nУслуги:\\nСтрижка | 60 | 2000 RUB\\nОкрашивание | 120 | 5000 RUB\\nДни: вт-вс\\nВремя: 10:00-20:00\\nВалюта: RUB",
+                "custom": "Пример:\\nНазвание: Проект\\nУслуги:\\nКонсультация | 30 | 0\\nДни: пн-пт\\nВремя: 09:00-18:00",
             }
             await send_message(
                 chat_id,

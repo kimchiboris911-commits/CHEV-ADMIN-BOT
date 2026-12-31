@@ -506,6 +506,37 @@ def parse_freeform_business_message(raw: str) -> dict:
     }
 
 
+def parse_labeled_business_message(raw: str) -> dict:
+    lines = (raw or "").splitlines()
+    converted = []
+    service_prices = []
+    in_services = False
+    for line in lines:
+        stripped = line.strip()
+        if re.match(r"(?i)^услуги\s*[:=]?", stripped):
+            in_services = True
+            converted.append("Услуги:")
+            continue
+        if in_services and stripped:
+            match = re.match(r"^([^|]+?)\s*\|\s*(\d{1,3})\s*\|\s*(.+?)\s*$", stripped)
+            if match:
+                name, duration, price = match.groups()
+                converted.append(f"{name.strip()} на {duration} минут")
+                service_prices.append((name.strip().lower(), price.strip()))
+                continue
+            if re.match(r"(?i)^(дни|валюта|время|рабочее время|часовой пояс|таймзона|интервал)\s*[:=]", stripped):
+                in_services = False
+        converted.append(line)
+
+    parsed = parse_freeform_business_message("\\n".join(converted))
+    for service in parsed["services"]:
+        for name, price in service_prices:
+            if service["name"].strip().lower() == name:
+                service["price"] = price
+                break
+    return parsed
+
+
 def parse_business_message(raw: str) -> dict:
     labeled_start = re.search(
         r"(?im)^\s*(?:название|название бизнеса|услуги|услуга|валюта|время|рабочее время|"

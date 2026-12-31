@@ -1,4 +1,7 @@
 import html
+import hashlib
+import hmac
+import json
 import logging
 import os
 import re
@@ -9,6 +12,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import httpx
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import HTMLResponse
 
 logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO"))
 # httpx logs request URLs; Telegram Bot API URLs contain the bot token.
@@ -542,31 +546,17 @@ async def start_booking(chat_id: int, user_id: int, slug: str):
     if not business:
         await send_message(chat_id, "Не нашёл такую страницу записи. Проверьте ссылку у владельца бизнеса.")
         return
-    services = await get_services(business["id"])
-    if not services:
+    if not await get_services(business["id"]):
         await send_message(chat_id, "У этого бизнеса пока нет доступных услуг.")
         return
-    rows = []
-    for service in services:
-        label = f"{service['name']} · {service['duration_minutes']} мин"
-        if service.get("price"):
-            label += f" · {format_price(service['price'], business.get('currency'))}"
-        rows.append([button(label[:60], f"s|{service['id']}")])
-    await save_session(
-        user_id,
-        chat_id,
-        "booking_service",
-        {"business_id": business["id"], "business_name": business["name"]},
-    )
+    app_url = f"{PUBLIC_BASE_URL.rstrip('/')}/app/{slug}"
+    markup = inline_keyboard([[{"text": "📅 Записаться онлайн", "web_app": {"url": app_url}}]])
     caption_template = business.get("greeting_text") or "Здравствуйте! Это онлайн-запись в {business_name}."
     caption = caption_template.replace("{business_name}", esc(business["name"]))
-    scenario = business.get("scenario_type") or "business"
-    prompt = "Выберите формат консультации или созвона:" if scenario == "blogger_expert" else ("Выберите процедуру:" if scenario == "specialist" else "Выберите услугу:")
-    caption += "\n\n" + prompt
     if business.get("greeting_photo_file_id"):
-        await send_photo(chat_id, business["greeting_photo_file_id"], caption, inline_keyboard(rows))
+        await send_photo(chat_id, business["greeting_photo_file_id"], caption, markup)
     else:
-        await send_message(chat_id, caption, inline_keyboard(rows))
+        await send_message(chat_id, caption + "\n\nНажмите кнопку ниже, чтобы выбрать услугу, дату и время.", markup)
 
 
 async def connect_owner(chat_id: int, user_id: int, token: str, username: str | None = None):
@@ -1366,6 +1356,212 @@ async def lifespan(_: FastAPI):
         await tg_http.aclose()
         db_http = None
         tg_http = None
+
+
+def verify_webapp_init_data(init_data: str) -> dict:
+    if not BOT_TOKEN or not init_data:
+        raise HTTPException(status_code=401, detail="Откройте запись через Telegram.")
+    try:
+        pairs = dict(item.split("=", 1) for item in init_data.split("&") if "=" in item)
+        received_hash = pairs.pop("hash", "")
+        auth_date = int(pairs.get("auth_date", "0"))
+        if not received_hash or abs(datetime.utcnow().timestamp() - auth_date) > 86400:
+            raise ValueError("expired")
+        data_check_string = "\n".join(f"{key}={value}" for key, value in sorted(pairs.items()))
+        secret_key = hmac.new(b"WebAppData", BOT_TOKEN.encode(), hashlib.sha256).digest()
+        calculated = hmac.new(secret_key, data_check_string.encode(), hashlib.sha256).hexdigest()
+        if not hmac.compare_digest(calculated, received_hash):
+            raise ValueError("invalid signature")
+        user = json.loads(pairs.get("user", "{}"))
+        if not user.get("id"):
+            raise ValueError("missing user")
+        return user
+    except (ValueError, TypeError, json.JSONDecodeError):
+        raise HTTPException(status_code=401, detail="Не удалось проверить Telegram. Закройте окно и откройте запись заново.")
+
+
+MINI_APP_HTML = r"""<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#101114"><title>Онлайн-запись</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{color-scheme:dark;--bg:#101114;--panel:#191b20;--muted:#9296a1;--text:#f7f7f8;--accent:#d9ff55;--line:#2a2d34;--radius:18px}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}main{max-width:560px;margin:auto;padding:22px 18px 34px}.brand{font-size:12px;letter-spacing:.16em;color:var(--accent);font-weight:800;text-transform:uppercase}.heading{font-size:27px;font-weight:750;letter-spacing:-.04em;margin:10px 0 5px}.sub{color:var(--muted);line-height:1.45;margin:0 0 24px}.step{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin:25px 0 12px}.cards{display:grid;gap:10px}.service,.date,.slot{border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:var(--radius);padding:15px;text-align:left;width:100%;font:inherit;cursor:pointer}.service.selected,.date.selected,.slot.selected{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}.service strong{display:block;font-size:15px;margin-bottom:6px}.meta{color:var(--muted);font-size:13px}.dates{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.date{text-align:center;padding:13px 5px;font-size:13px}.slots{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.slot{text-align:center;padding:13px 5px}.field{width:100%;border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:14px;padding:15px;font:inherit;margin:5px 0 10px;outline:none}.field:focus{border-color:var(--accent)}.primary{width:100%;border:0;border-radius:16px;background:var(--accent);color:#111;padding:17px;font-weight:800;font-size:15px;margin-top:18px;cursor:pointer}.primary:disabled{opacity:.45}.hidden{display:none!important}.notice{color:var(--muted);text-align:center;padding:28px 8px;line-height:1.5}.summary{background:var(--panel);border:1px solid var(--line);padding:15px;border-radius:16px;line-height:1.7;margin-top:15px}.error{color:#ff8585;margin:12px 0}.success{text-align:center;padding:50px 12px}.success .check{font-size:42px;color:var(--accent)}.success h2{font-size:25px}
+</style></head><body><main>
+<div class="brand">CHEV AUTOMATION</div><div class="heading" id="business">Онлайн-запись</div><p class="sub" id="intro">Выберите удобную услугу и время.</p>
+<div id="booking">
+<div class="step">01 / Услуга</div><div id="services" class="cards"><div class="notice">Загружаем услуги…</div></div>
+<div class="step">02 / Дата</div><div id="dates" class="dates"><div class="notice">Выберите услугу</div></div>
+<div class="step">03 / Время</div><div id="slots" class="slots"><div class="notice">Сначала выберите дату</div></div>
+<div class="step">04 / Контактные данные</div><input id="name" class="field" placeholder="Ваше имя" maxlength="80" autocomplete="name"><input id="phone" class="field" placeholder="Номер телефона" type="tel" autocomplete="tel">
+<div id="summary" class="summary hidden"></div><div id="error" class="error"></div><button id="submit" class="primary" disabled>Подтвердить запись</button>
+</div><div id="success" class="success hidden"><div class="check">✓</div><h2>Вы записаны!</h2><p class="sub" id="successText"></p><button class="primary" onclick="Telegram.WebApp.close()">Готово</button></div>
+</main>
+<script>
+const tg=window.Telegram?.WebApp;tg?.ready();tg?.expand();
+const slug=location.pathname.split('/').pop();const initData=tg?.initData||'';
+let business=null,services=[],service=null,day=null,slot=null;
+const $=id=>document.getElementById(id);
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+async function api(path,body){const r=await fetch(path,{method:body?'POST':'GET',headers:{'Content-Type':'application/json'},body:body?JSON.stringify({...body,init_data:initData}):undefined});const d=await r.json();if(!r.ok)throw Error(d.detail||'Ошибка загрузки');return d;}
+function dateLabel(s){const d=new Date(s+'T12:00:00');return d.toLocaleDateString('ru-RU',{weekday:'short',day:'numeric',month:'short'});}
+function updateSummary(){const ready=service&&day&&slot;$('summary').classList.toggle('hidden',!ready);if(ready)$('summary').innerHTML='<b>Ваша запись</b><br>'+esc(service.name)+'<br>'+esc(dateLabel(day))+' · '+esc(slot);$('submit').disabled=!(ready&&$('name').value.trim().length>=2&&$('phone').value.trim().length>=6);}
+async function loadDates(){if(!service)return;$('dates').innerHTML='<div class="notice">Загружаем даты…</div>';$('slots').innerHTML='<div class="notice">Выберите дату</div>';day=null;slot=null;const data=await api('/api/miniapp/'+slug+'/dates?service_id='+encodeURIComponent(service.id));$('dates').innerHTML='';data.dates.forEach(d=>{const b=document.createElement('button');b.className='date';b.innerHTML=esc(dateLabel(d));b.onclick=()=>{day=d;slot=null;document.querySelectorAll('.date').forEach(x=>x.classList.remove('selected'));b.classList.add('selected');loadSlots();};$('dates').append(b);});if(!data.dates.length)$('dates').innerHTML='<div class="notice">Нет доступных дат.</div>';updateSummary();}
+async function loadSlots(){ $('slots').innerHTML='<div class="notice">Ищем свободное время…</div>';const data=await api('/api/miniapp/'+slug+'/slots',{service_id:service.id,date:day});$('slots').innerHTML='';data.slots.forEach(t=>{const b=document.createElement('button');b.className='slot';b.textContent=t;b.onclick=()=>{slot=t;document.querySelectorAll('.slot').forEach(x=>x.classList.remove('selected'));b.classList.add('selected');updateSummary();};$('slots').append(b);});if(!data.slots.length)$('slots').innerHTML='<div class="notice">На этот день свободного времени нет.</div>';updateSummary();}
+async function boot(){try{const d=await api('/api/miniapp/'+slug);business=d.business;services=d.services;$('business').textContent=business.name;const sc=business.scenario_type;$('intro').textContent=sc==='blogger_expert'?'Выберите формат консультации или созвона.':sc==='specialist'?'Выберите процедуру и удобное время.':'Выберите услугу и удобное время.';$('services').innerHTML='';services.forEach(s=>{const b=document.createElement('button');b.className='service';const price=s.price?'<span class="meta">'+esc(s.price)+'</span>':'';b.innerHTML='<strong>'+esc(s.name)+'</strong><span class="meta">'+s.duration_minutes+' мин</span> '+price;b.onclick=()=>{service=s;document.querySelectorAll('.service').forEach(x=>x.classList.remove('selected'));b.classList.add('selected');loadDates().catch(showError);};$('services').append(b);});}catch(e){$('booking').innerHTML='<div class="notice">'+esc(e.message)+'</div>';}}
+function showError(e){$('error').textContent=e.message;}
+$('name').addEventListener('input',updateSummary);$('phone').addEventListener('input',updateSummary);
+$('submit').onclick=async()=>{try{$('submit').disabled=true;$('submit').textContent='Отправляем…';const d=await api('/api/miniapp/'+slug+'/book',{service_id:service.id,date:day,time:slot,name:$('name').value.trim(),phone:$('phone').value.trim()});$('booking').classList.add('hidden');$('successText').textContent=business.name+' · '+service.name+' · '+dateLabel(day)+' в '+slot;$('success').classList.remove('hidden');}catch(e){showError(e);$('submit').disabled=false;}finally{$('submit').textContent='Подтвердить запись';}};
+boot();
+</script></body></html>"""
+
+
+async def miniapp_business(slug: str):
+    business = await get_business_by_slug(slug)
+    if not business:
+        raise HTTPException(status_code=404, detail="Страница записи не найдена.")
+    return business
+
+
+@app.get("/app/{slug}", response_class=HTMLResponse)
+async def miniapp_page(slug: str):
+    await miniapp_business(slug)
+    return HTMLResponse(MINI_APP_HTML)
+
+
+@app.get("/api/miniapp/{slug}")
+async def miniapp_config(slug: str, request: Request):
+    verify_webapp_init_data(request.query_params.get("init_data", ""))
+    business = await miniapp_business(slug)
+    services = await get_services(business["id"])
+    return {
+        "business": {key: business.get(key) for key in ("name", "scenario_type", "currency", "timezone", "open_days", "days_ahead")},
+        "services": [{**item, "price": format_price(item.get("price"), business.get("currency")) if item.get("price") else ""} for item in services],
+    }
+
+
+@app.get("/api/miniapp/{slug}/dates")
+async def miniapp_dates(slug: str, service_id: str, request: Request):
+    verify_webapp_init_data(request.query_params.get("init_data", ""))
+    business = await miniapp_business(slug)
+    service = await db_get("services", {"select": "id", "id": f"eq.{service_id}", "business_id": f"eq.{business['id']}", "is_active": "eq.true", "limit": "1"})
+    if not service:
+        raise HTTPException(status_code=404, detail="Услуга не найдена.")
+    timezone = ZoneInfo(business.get("timezone") or DEFAULT_TIMEZONE)
+    today = datetime.now(timezone).date()
+    horizon = max(1, min(int(business.get("days_ahead") or 21), 60))
+    dates = [(today + timedelta(days=i)).isoformat() for i in range(horizon) if (today + timedelta(days=i)).weekday() in set(business.get("open_days") or [])]
+    return {"dates": dates}
+
+
+@app.post("/api/miniapp/{slug}/slots")
+async def miniapp_slots(slug: str, request: Request):
+    body = await request.json()
+    user = verify_webapp_init_data(body.get("init_data", ""))
+    business = await miniapp_business(slug)
+    service_id = str(body.get("service_id", ""))
+    day_raw = str(body.get("date", ""))
+    try:
+        day = date.fromisoformat(day_raw)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Некорректная дата.")
+    services = await db_get("services", {"select": "id,duration_minutes", "id": f"eq.{service_id}", "business_id": f"eq.{business['id']}", "is_active": "eq.true", "limit": "1"})
+    if not services:
+        raise HTTPException(status_code=404, detail="Услуга не найдена.")
+    timezone = ZoneInfo(business.get("timezone") or DEFAULT_TIMEZONE)
+    now_local = datetime.now(timezone)
+    if day < now_local.date() or day.weekday() not in set(business.get("open_days") or []):
+        raise HTTPException(status_code=400, detail="Эта дата недоступна.")
+    existing = await db_get("bookings", {"select": "booking_time,duration_minutes", "business_id": f"eq.{business['id']}", "booking_date": f"eq.{day.isoformat()}", "status": "in.(pending,confirmed)"})
+    opening, closing = parse_tg_time(business["open_time"]), parse_tg_time(business["close_time"])
+    duration = int(services[0]["duration_minutes"])
+    interval = max(5, int(business.get("slot_interval_minutes") or 30))
+    cursor, close_dt = datetime.combine(day, opening), datetime.combine(day, closing)
+    slots = []
+    while cursor + timedelta(minutes=duration) <= close_dt:
+        end_dt = cursor + timedelta(minutes=duration)
+        conflict = day == now_local.date() and cursor <= now_local.replace(tzinfo=None)
+        for booked in existing:
+            start = datetime.combine(day, parse_tg_time(booked["booking_time"]))
+            if cursor < start + timedelta(minutes=int(booked["duration_minutes"])) and end_dt > start:
+                conflict = True
+                break
+        if not conflict:
+            slots.append(cursor.strftime("%H:%M"))
+        cursor += timedelta(minutes=interval)
+    return {"slots": slots}
+
+
+@app.post("/api/miniapp/{slug}/book")
+async def miniapp_book(slug: str, request: Request):
+    body = await request.json()
+    user = verify_webapp_init_data(body.get("init_data", ""))
+    business = await miniapp_business(slug)
+    service_id = str(body.get("service_id", ""))
+    services = await db_get("services", {"select": "id,name,duration_minutes,price", "id": f"eq.{service_id}", "business_id": f"eq.{business['id']}", "is_active": "eq.true", "limit": "1"})
+    if not services:
+        raise HTTPException(status_code=404, detail="Услуга не найдена.")
+    name = str(body.get("name", "")).strip()
+    phone = parse_phone(str(body.get("phone", "")))
+    if not 2 <= len(name) <= 80 or not phone:
+        raise HTTPException(status_code=400, detail="Проверьте имя и номер телефона.")
+    day = str(body.get("date", ""))
+    selected_time = str(body.get("time", ""))
+    try:
+        selected_day = date.fromisoformat(day)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Некорректная дата.")
+    if not re.fullmatch(r"\d{2}:\d{2}", selected_time):
+        raise HTTPException(status_code=400, detail="Некорректное время.")
+    service = services[0]
+    timezone = ZoneInfo(business.get("timezone") or DEFAULT_TIMEZONE)
+    now_local = datetime.now(timezone)
+    if selected_day < now_local.date() or selected_day.weekday() not in set(business.get("open_days") or []):
+        raise HTTPException(status_code=400, detail="Выбранная дата недоступна.")
+    # Re-check availability immediately before insert; the database exclusion constraint remains authoritative.
+    slots_response = await miniapp_slots_internal(business, service, selected_day)
+    if selected_time not in slots_response:
+        raise HTTPException(status_code=409, detail="Это время уже заняли. Выберите другой слот.")
+    booking = {"business_id": business["id"], "service_id": service["id"], "service_name": service["name"], "service_price": service.get("price") or "", "customer_chat_id": user["id"], "customer_name": name, "customer_phone": phone, "booking_date": day, "booking_time": selected_time, "duration_minutes": int(service["duration_minutes"]), "status": "confirmed"}
+    try:
+        created = await db_post("bookings", booking)
+    except DatabaseError as exc:
+        if exc.status_code in {409, 422}:
+            raise HTTPException(status_code=409, detail="Это время только что заняли. Выберите другое.")
+        raise
+    price = format_price(service.get("price"), business.get("currency")) if service.get("price") else ""
+    if business.get("owner_chat_id"):
+        try:
+            await send_message(int(business["owner_chat_id"]), f"🔔 <b>Новая запись</b>\n\nБизнес: {esc(business['name'])}\nУслуга: {esc(service['name'])}\nДата и время: <b>{esc(day)} в {esc(selected_time)}</b>\nКлиент: {esc(name)}\nТелефон: {esc(phone)}" + (f"\nСтоимость: {esc(price)}" if price else ""))
+        except Exception:
+            log.exception("Could not notify business owner from Mini App")
+    try:
+        await telegram_call("sendMessage", {"chat_id": user["id"], "text": f"✅ Вы записаны в {business['name']}: {service['name']}, {day} в {selected_time}."})
+    except Exception:
+        log.exception("Could not send Mini App confirmation")
+    return {"ok": True}
+
+
+async def miniapp_slots_internal(business: dict, service: dict, day: date) -> list[str]:
+    timezone = ZoneInfo(business.get("timezone") or DEFAULT_TIMEZONE)
+    now_local = datetime.now(timezone)
+    existing = await db_get("bookings", {"select": "booking_time,duration_minutes", "business_id": f"eq.{business['id']}", "booking_date": f"eq.{day.isoformat()}", "status": "in.(pending,confirmed)"})
+    opening, closing = parse_tg_time(business["open_time"]), parse_tg_time(business["close_time"])
+    duration, interval = int(service["duration_minutes"]), max(5, int(business.get("slot_interval_minutes") or 30))
+    cursor, close_dt = datetime.combine(day, opening), datetime.combine(day, closing)
+    slots = []
+    while cursor + timedelta(minutes=duration) <= close_dt:
+        end_dt = cursor + timedelta(minutes=duration)
+        conflict = day == now_local.date() and cursor <= now_local.replace(tzinfo=None)
+        for booked in existing:
+            start = datetime.combine(day, parse_tg_time(booked["booking_time"]))
+            if cursor < start + timedelta(minutes=int(booked["duration_minutes"])) and end_dt > start:
+                conflict = True
+                break
+        if not conflict:
+            slots.append(cursor.strftime("%H:%M"))
+        cursor += timedelta(minutes=interval)
+    return slots
+
 
 
 app = FastAPI(title="CHEV AUTOMATION Booking Bot", version="1.0.0", lifespan=lifespan)

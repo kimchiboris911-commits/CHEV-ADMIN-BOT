@@ -897,10 +897,10 @@ async def handle_admin_step(message: dict, session: dict):
             await save_session(user_id, chat_id, "admin_profile", data)
             scenario = data.get("scenario_type", "business")
             examples = {
-                "blogger_expert": "Пример:\\nНазвание: Максим РКО\\nУслуги:\\nРазбор | 30 | 3000 RUB\\nКонсультация | 60 | 6000 RUB\\nДни: пн-пт\\nВремя: 10:00-19:00\\nЗаявки принимаю на @maxim",
-                "business": "Пример:\\nНазвание: Студия Аврора\\nУслуги:\\nКонсультация | 30 | 1500 RUB\\nКомплексная услуга | 60 | 3000 RUB\\nДни: пн-сб\\nВремя: 09:00-18:00\\nВалюта: RUB",
-                "specialist": "Пример:\\nНазвание: Мастер Анна\\nУслуги:\\nСтрижка | 60 | 2000 RUB\\nОкрашивание | 120 | 5000 RUB\\nДни: вт-вс\\nВремя: 10:00-20:00\\nВалюта: RUB",
-                "custom": "Пример:\\nНазвание: Проект\\nУслуги:\\nКонсультация | 30 | 0\\nДни: пн-пт\\nВремя: 09:00-18:00",
+                "blogger_expert": "Пример:\nНазвание: Максим РКО\nУслуги:\nРазбор | 30 | 3000 RUB\nКонсультация | 60 | 6000 RUB\nДни: пн-пт\nВремя: 10:00-19:00\nЗаявки принимаю на @maxim",
+                "business": "Пример:\nНазвание: Студия Аврора\nУслуги:\nКонсультация | 30 | 1500 RUB\nКомплексная услуга | 60 | 3000 RUB\nДни: пн-сб\nВремя: 09:00-18:00\nВалюта: RUB",
+                "specialist": "Пример:\nНазвание: Мастер Анна\nУслуги:\nСтрижка | 60 | 2000 RUB\nОкрашивание | 120 | 5000 RUB\nДни: вт-вс\nВремя: 10:00-20:00\nВалюта: RUB",
+                "custom": "Пример:\nНазвание: Проект\nУслуги:\nКонсультация | 30 | 0\nДни: пн-пт\nВремя: 09:00-18:00",
             }
             await send_message(
                 chat_id,
@@ -960,8 +960,9 @@ async def handle_admin_step(message: dict, session: dict):
 
     if state == "admin_photo":
         if text.lower() == "/edit":
-            await save_session(user_id, chat_id, "admin_profile", {"raw_description": ""})
-            await send_message(chat_id, "Хорошо, перешли текст блогера заново.")
+            data.pop("raw_description", None)
+            await save_session(user_id, chat_id, "admin_profile", data)
+            await send_message(chat_id, "Хорошо, перешли описание проекта заново.")
             return
         photos = message.get("photo") or []
         if photos:

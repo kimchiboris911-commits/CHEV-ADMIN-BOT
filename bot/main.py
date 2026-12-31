@@ -1796,7 +1796,7 @@ async def miniapp_book(slug: str, request: Request):
     slots_response = await miniapp_slots_internal(business, service, selected_day)
     if selected_time not in slots_response:
         raise HTTPException(status_code=409, detail="Это время уже заняли. Выберите другой слот.")
-    booking = {"business_id": business["id"], "service_id": service["id"], "service_name": service["name"], "service_price": service.get("price") or "", "customer_chat_id": user["id"], "customer_name": name, "customer_phone": phone, "booking_date": day, "booking_time": selected_time, "duration_minutes": int(service["duration_minutes"]), "status": "confirmed"}
+    booking = {"business_id": business["id"], "service_id": service["id"], "service_name": service["name"], "service_price": service.get("price") or "", "customer_chat_id": user["id"], "customer_name": name, "customer_phone": "", "booking_date": day, "booking_time": selected_time, "duration_minutes": int(service["duration_minutes"]), "status": "confirmed"}
     try:
         created = await db_post("bookings", booking)
     except DatabaseError as exc:
@@ -1806,7 +1806,7 @@ async def miniapp_book(slug: str, request: Request):
     price = format_price(service.get("price"), business.get("currency")) if service.get("price") else ""
     if business.get("owner_chat_id"):
         try:
-            await send_message(int(business["owner_chat_id"]), f"🔔 <b>Новая запись</b>\n\nБизнес: {esc(business['name'])}\nУслуга: {esc(service['name'])}\nДата и время: <b>{esc(day)} в {esc(selected_time)}</b>\nКлиент: {esc(name)}\nТелефон: {esc(phone)}" + (f"\nСтоимость: {esc(price)}" if price else ""))
+            await send_message(int(business["owner_chat_id"]), f"🔔 <b>Новая запись</b>\n\nБизнес: {esc(business['name'])}\nУслуга: {esc(service['name'])}\nДата и время: <b>{esc(day)} в {esc(selected_time)}</b>\nКлиент: {esc(name)}" + (f"\nСтоимость: {esc(price)}" if price else ""))
         except Exception:
             log.exception("Could not notify business owner from Mini App")
     try:

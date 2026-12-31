@@ -1341,7 +1341,7 @@ async def finish_creator_registration(chat_id: int, user_id: int, sender: dict, 
     await clear_session(user_id)
     await send_message(
         chat_id,
-        f"✅ <b>Готово, {esc(data['display_name']}!</b>\n\n"
+        f"✅ <b>Готово, {esc(data['display_name'])}!</b>\n\n"
         "Профиль CHEV создан. Теперь можешь добавлять клиентов, отмечать покупки и фиксировать оплаты. "
         "Все суммы отображаются в рублях.\n\n"
         "Начни с первой заявки или добавь свои продукты в панели.",

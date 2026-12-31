@@ -560,7 +560,7 @@ async def start_booking(chat_id: int, user_id: int, slug: str):
     )
     caption_template = business.get("greeting_text") or "Здравствуйте! Это онлайн-запись в {business_name}."
     caption = caption_template.replace("{business_name}", esc(business["name"]))
-    caption += "\n\nВыберите услугу:"
+    scenario = business.get("scenario_type") or "business"\n    prompt = "Выберите формат консультации или созвона:" if scenario == "blogger_expert" else ("Выберите процедуру:" if scenario == "specialist" else "Выберите услугу:")\n    caption += "\n\n" + prompt
     if business.get("greeting_photo_file_id"):
         await send_photo(chat_id, business["greeting_photo_file_id"], caption, inline_keyboard(rows))
     else:

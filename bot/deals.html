@@ -81,34 +81,82 @@ textarea.field{padding:12px;min-height:75px;resize:vertical}
 .hidden{display:none!important}
 .toast{position:fixed;z-index:50;left:50%;bottom:95px;transform:translateX(-50%);padding:11px 15px;border-radius:13px;background:#263a2b;color:white;font-size:12px;box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:opacity .2s;white-space:nowrap}
 .toast.show{opacity:1}
+
+/* Mobile-first visual hierarchy */
+.top{margin-bottom:15px}
+.top-note{display:flex;align-items:center;gap:6px}
+.online-dot{width:7px;height:7px;border-radius:50%;display:inline-block;background:#8eb77d;box-shadow:0 0 0 3px #e6f0e1}
+.dashboard-hero{position:relative;overflow:hidden;padding:21px 20px 18px;background:linear-gradient(145deg,#dcebd5 0%,#edf5e9 55%,#f8fbf5 100%);border-color:#d6e6cf;margin-bottom:21px}
+.dashboard-hero:after{content:"";position:absolute;width:185px;height:185px;right:-75px;top:-85px;border:1px solid rgba(100,139,91,.16);border-radius:50%;box-shadow:0 0 0 22px rgba(100,139,91,.045),0 0 0 46px rgba(100,139,91,.035)}
+.hero-top{position:relative;z-index:1;display:flex;align-items:flex-start;justify-content:space-between}
+.hero-mark{width:39px;height:39px;display:grid;place-items:center;border-radius:14px;background:rgba(255,255,255,.62);color:#52764b;font-weight:950;font-size:19px}
+.dashboard-hero .eyebrow{font-size:9px;letter-spacing:.13em;background:rgba(255,255,255,.62);color:#55764e}
+.hero-amount{position:relative;z-index:1;margin:17px 0 0;font-size:clamp(35px,10vw,49px);line-height:1;font-weight:950;letter-spacing:-.065em;color:#345a37;overflow-wrap:anywhere}
+.hero-caption{position:relative;z-index:1;margin-top:8px;color:#627760;font-size:11px;font-weight:650}
+.hero-cta{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:47px;margin-top:19px;border:1px solid rgba(255,255,255,.7);border-radius:15px;background:#fff;color:#355b37;font-size:13px;font-weight:900;box-shadow:0 5px 15px rgba(69,105,61,.08)}
+.hero-cta span{font-size:19px;line-height:1}
+.section-head{margin-top:20px;margin-bottom:11px}
+.stat{padding:14px 13px;border-radius:17px;min-height:100px}
+.stat-value{font-size:clamp(25px,7vw,31px)}
+.stat.accent{background:linear-gradient(145deg,#e7f2e2,#f4f8f1)}
+.money-card{padding:16px;border-radius:18px;box-shadow:0 7px 22px rgba(37,58,39,.045)}
+.money-primary{display:none}
+.money-label{font-size:10px;text-transform:uppercase;letter-spacing:.08em}
+.money-row{padding-top:11px;margin-top:11px}
+.deal{padding:14px;border-radius:17px}
+.deal-bottom{align-items:flex-start}
+.deal-controls{justify-content:flex-end}
+.deal-controls select.field{max-width:122px}
+.action.small{min-height:40px}
+.tabs{padding-top:7px}
+.tab{min-height:48px;font-size:10px}
+.tab .ico{font-size:20px}
+input.field,select.field,textarea.field{font-size:16px;min-height:49px}
+.modal-backdrop{padding:0;align-items:flex-end}
+.modal{max-height:min(90dvh,760px);border-radius:24px 24px 0 0;padding:19px 17px calc(19px + env(safe-area-inset-bottom))}
+button{touch-action:manipulation}
+@media(max-width:370px){
+ main{padding-left:13px;padding-right:13px}
+ .grid{gap:8px}
+ .stat{padding:12px 10px}
+ .stat-label{font-size:10px}
+ .deal-bottom{flex-direction:column;align-items:stretch}
+ .deal-controls{justify-content:space-between}
+ .deal-controls select.field{flex:1;max-width:none}
+ .deal-controls .action{flex:0 0 auto}
+}
+@media(min-width:520px){
+ .dashboard-hero{padding:25px}
+ .hero-cta{width:auto;min-width:210px;padding:0 18px}
+ .stat{min-height:110px}
+}
+
 @media(min-width:520px){main{padding-left:24px;padding-right:24px}.hero{padding:24px}h1{font-size:39px}}
 </style>
 </head>
 <body>
 <main>
- <div class="top"><div class="brand"><span class="mark">C</span>CHEV</div><div class="top-note">Личный кабинет · ₽ RUB</div></div>
- <div class="hero">
-  <div class="welcome" id="welcome">Твои продажи — в одном месте</div>
-  <span class="eyebrow">Продажи под контролем</span>
-  <h1>Знай, сколько<br><span style="color:var(--sage-dark)">зарабатывает блог.</span></h1>
-  <p>Заявки, клиенты, покупки и реальные оплаты — без таблиц и сложной CRM.</p>
+ <div class="top"><div class="brand"><span class="mark">C</span>CHEV</div><div class="top-note"><span class="online-dot"></span> Личный кабинет · ₽</div></div>
+ <div class="hero dashboard-hero">
+  <div class="hero-top"><div><div class="welcome" id="welcome">Твои продажи — в одном месте</div><span class="eyebrow">ТВОЯ ВЫРУЧКА</span></div><span class="hero-mark">₽</span></div>
+  <div class="hero-amount" id="hero-paid">— ₽</div>
+  <div class="hero-caption">Деньги, которые уже пришли от клиентов</div>
+  <button class="hero-cta" onclick="openDealForm()"><span>＋</span> Добавить клиента</button>
  </div>
  <section class="view active" id="view-home">
-  <div class="section-head"><h2>Показатели</h2><span class="muted">за всё время</span></div>
+  <div class="section-head"><h2>Ключевые показатели</h2><span class="muted">за всё время</span></div>
   <div class="grid">
    <div class="stat"><div class="stat-label">Всего заявок</div><div class="stat-value" id="stat-new">—</div><div class="stat-foot">Всего потенциальных клиентов</div></div>
    <div class="stat accent"><div class="stat-label">Купили</div><div class="stat-value" id="stat-won">—</div><div class="stat-foot" id="stat-conversion">Конверсия —</div></div>
    <div class="stat"><div class="stat-label">Переговоры</div><div class="stat-value" id="stat-neg">—</div><div class="stat-foot">Ещё думают или выбирают</div></div>
    <div class="stat"><div class="stat-label">Отказались</div><div class="stat-value" id="stat-lost">—</div><div class="stat-foot">Не стали покупать</div></div>
   </div>
-  <div class="section-head"><h2>Деньги</h2></div>
+  <div class="section-head"><h2>По оплатам</h2></div>
   <div class="money-card">
    <div class="money-label">Уже получено</div><div class="money-primary" id="money-paid">— ₽</div>
    <div class="money-row"><span class="muted">Сумма успешных продаж</span><strong id="money-agreed">— ₽</strong></div>
    <div class="money-row"><span class="muted">Осталось получить</span><strong id="money-due">— ₽</strong></div>
   </div>
-  <div style="height:14px"></div>
-  <button class="action" onclick="openDealForm()">＋ Добавить клиента</button>
   <div class="section-head"><h2>Последние клиенты</h2><button class="action secondary small" onclick="switchView('deals')">Все клиенты →</button></div>
   <div class="deal-list" id="recent-deals"><div class="empty">Загружаем данные…</div></div>
  </section>
@@ -179,7 +227,7 @@ function render(){
  const deals=state.deals,counts={new:0,won:0,negotiation:0,lost:0};let agreed=0,paid=0;
  deals.forEach(d=>{counts[d.status]=(counts[d.status]||0)+1;paid+=Number(d.paid_total||0);if(d.status==='won')agreed+=Number(d.amount_agreed||0)});
  $('stat-new').textContent=deals.length;$('stat-won').textContent=counts.won;$('stat-neg').textContent=counts.negotiation;$('stat-lost').textContent=counts.lost;$('stat-conversion').textContent='Конверсия '+(deals.length?Math.round(counts.won/deals.length*100):0)+'%';
- $('money-paid').textContent=money(paid);$('money-agreed').textContent=money(agreed);$('money-due').textContent=money(Math.max(0,agreed-paid));
+ $('money-paid').textContent=money(paid);$('hero-paid').textContent=money(paid);$('money-agreed').textContent=money(agreed);$('money-due').textContent=money(Math.max(0,agreed-paid));
  $('recent-deals').innerHTML=deals.length?deals.slice(0,3).map(dealCard).join(''):'<div class="empty">Пока нет клиентов. Добавь первую заявку — и CHEV начнёт собирать статистику.</div>';
  const filtered=state.filter==='all'?deals:deals.filter(d=>d.status===state.filter);
  $('all-deals').innerHTML=filtered.length?filtered.map(dealCard).join(''):'<div class="empty">В этой категории пока пусто.</div>';

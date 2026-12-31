@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#f7faf4">
+<title>CHEV — продажи под контролем</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{color-scheme:light;--bg:#f7faf4;--white:#fff;--ink:#203126;--muted:#758176;--sage:#86ad7b;--sage-dark:#648b5b;--soft:#e8f2e3;--line:#e6ece2;--shadow:0 12px 34px rgba(37,58,39,.07);--red:#b8665e;--amber:#9a7747}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",sans-serif}
+body{background:radial-gradient(ellipse at 92% 0%,rgba(206,231,195,.34),transparent 34%),var(--bg)}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+main{max-width:620px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) 18px calc(105px + env(safe-area-inset-bottom))}
+.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:26px}
+.brand{font-size:12px;font-weight:900;letter-spacing:.15em}
+.mark{display:inline-grid;place-items:center;width:30px;height:30px;margin-right:8px;border-radius:11px;background:var(--soft);color:var(--sage-dark);vertical-align:middle}
+.top-note{font-size:11px;color:var(--muted)}
+.hero{padding:21px;border-radius:25px;background:linear-gradient(135deg,#eaf4e5,#f7faf4 75%);border:1px solid #e0ebdb;box-shadow:var(--shadow);margin-bottom:20px}
+.eyebrow{display:inline-flex;padding:6px 10px;border-radius:99px;background:#dcebd5;color:#55764e;font-size:10px;font-weight:900;letter-spacing:.1em;text-transform:uppercase}
+h1{font-size:34px;line-height:1.02;letter-spacing:-.06em;margin:14px 0 9px;font-weight:900}
+.hero p{margin:0;color:var(--muted);font-size:13px;line-height:1.55}
+.welcome{font-size:12px;color:#627760;font-weight:650;margin-bottom:5px}
+.section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:23px 1px 12px}
+.section-head h2{font-size:17px;letter-spacing:-.035em;margin:0;font-weight:850}
+.muted{color:var(--muted);font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.stat{padding:16px;border:1px solid var(--line);border-radius:19px;background:rgba(255,255,255,.92);box-shadow:0 4px 16px rgba(37,58,39,.025);min-width:0}
+.stat-label{font-size:11px;color:var(--muted);font-weight:650;margin-bottom:7px}
+.stat-value{font-size:29px;font-weight:900;letter-spacing:-.06em;line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stat-foot{font-size:10px;color:var(--muted);margin-top:7px}
+.stat.accent{background:#edf5e9;border-color:#dcebd5}
+.money-card{padding:18px;border:1px solid var(--line);border-radius:21px;background:white;box-shadow:var(--shadow)}
+.money-primary{font-size:32px;letter-spacing:-.06em;font-weight:900;color:#476e42}
+.money-label{font-size:11px;color:var(--muted);font-weight:700}
+.money-row{display:flex;justify-content:space-between;gap:12px;padding-top:13px;margin-top:13px;border-top:1px solid var(--line);font-size:12px}
+.money-row strong{font-size:13px}
+.action{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:54px;padding:12px 16px;border:0;border-radius:17px;background:#c9e6bb;color:#203b25;font-size:14px;font-weight:900;box-shadow:0 8px 20px rgba(117,160,103,.18)}
+.action.secondary{background:#fff;border:1px solid var(--line);box-shadow:none;color:var(--ink)}
+.action.small{min-height:37px;width:auto;padding:8px 12px;border-radius:12px;font-size:11px;box-shadow:none}
+.tabs{position:fixed;z-index:10;bottom:0;left:0;right:0;padding:9px 15px calc(9px + env(safe-area-inset-bottom));background:rgba(247,250,244,.94);backdrop-filter:blur(16px);border-top:1px solid rgba(220,230,216,.8)}
+.tabs-inner{max-width:570px;margin:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tab{border:0;background:transparent;color:var(--muted);padding:8px 4px;border-radius:14px;font-size:10px;font-weight:800}
+.tab .ico{display:block;font-size:19px;line-height:1.2;margin-bottom:3px}
+.tab.active{background:#e8f2e3;color:#52764b}
+.view{display:none}.view.active{display:block;animation:enter .2s ease}
+@keyframes enter{from{opacity:.4;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+.deal-list{display:grid;gap:10px}
+.deal{padding:15px;border:1px solid var(--line);border-radius:19px;background:white;box-shadow:0 4px 16px rgba(37,58,39,.025)}
+.deal-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.deal-name{font-size:14px;font-weight:850;line-height:1.25}
+.deal-product{font-size:11px;color:var(--muted);margin-top:4px}
+.deal-amount{font-size:14px;font-weight:900;white-space:nowrap}
+.pill{display:inline-flex;align-items:center;padding:5px 8px;border-radius:99px;background:#eef3eb;color:#657b60;font-size:10px;font-weight:800;white-space:nowrap}
+.pill.new{background:#e9f1fb;color:#5576a0}.pill.negotiation{background:#fbf1df;color:#92703f}.pill.won{background:#e6f3e2;color:#56804e}.pill.lost{background:#f8e9e7;color:#ad625a}
+.deal-bottom{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;padding-top:11px;border-top:1px solid #f0f3ed}
+.deal-controls{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+select.field,input.field,textarea.field{width:100%;min-height:48px;padding:0 13px;border:1px solid var(--line);border-radius:13px;background:#f9fbf7;color:var(--ink);outline:none}
+textarea.field{padding:12px;min-height:75px;resize:vertical}
+.field:focus{border-color:#9cbd91;box-shadow:0 0 0 3px rgba(134,173,123,.14)}
+.label{display:block;margin:0 0 7px 2px;color:#667366;font-size:11px;font-weight:850}
+.form-card{padding:17px;border:1px solid var(--line);border-radius:21px;background:white;box-shadow:var(--shadow)}
+.form-grid{display:grid;gap:13px}
+.form-actions{display:flex;gap:8px;margin-top:15px}
+.form-actions>*{flex:1}
+.chips{display:flex;gap:7px;overflow:auto;padding:2px 0 7px;scrollbar-width:none}
+.chip{flex:0 0 auto;padding:8px 11px;border:1px solid var(--line);border-radius:99px;background:white;color:var(--muted);font-size:11px;font-weight:800}
+.chip.active{background:#e8f2e3;border-color:#d5e5ce;color:#52764b}
+.product{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px;border:1px solid var(--line);border-radius:17px;background:white}
+.product-name{font-size:13px;font-weight:850}.product-price{font-size:12px;color:#55784e;font-weight:850;margin-top:3px}
+.empty{padding:23px 16px;border:1px dashed #dce5d8;border-radius:18px;text-align:center;color:var(--muted);font-size:12px;background:rgba(255,255,255,.5)}
+.error{color:#b64b42;font-size:12px;min-height:18px;margin:8px 2px}
+.modal-backdrop{position:fixed;z-index:30;inset:0;display:none;align-items:flex-end;justify-content:center;padding:14px;background:rgba(25,39,28,.32)}
+.modal-backdrop.open{display:flex}
+.modal{width:100%;max-width:580px;max-height:88vh;overflow:auto;padding:19px;border-radius:25px;background:var(--bg);box-shadow:0 18px 60px rgba(16,35,19,.2);padding-bottom:calc(19px + env(safe-area-inset-bottom))}
+.modal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:15px}
+.modal-head h2{font-size:19px;letter-spacing:-.04em;margin:0}
+.close{border:0;width:33px;height:33px;border-radius:11px;background:#e8f2e3;color:#52764b;font-size:18px}
+.hidden{display:none!important}
+.toast{position:fixed;z-index:50;left:50%;bottom:95px;transform:translateX(-50%);padding:11px 15px;border-radius:13px;background:#263a2b;color:white;font-size:12px;box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:opacity .2s;white-space:nowrap}
+.toast.show{opacity:1}
+@media(min-width:520px){main{padding-left:24px;padding-right:24px}.hero{padding:24px}h1{font-size:39px}}
+</style>
+</head>
+<body>
+<main>
+ <div class="top"><div class="brand"><span class="mark">C</span>CHEV</div><div class="top-note">Личный кабинет · ₽ RUB</div></div>
+ <div class="hero">
+  <div class="welcome" id="welcome">Твои продажи — в одном месте</div>
+  <span class="eyebrow">Продажи под контролем</span>
+  <h1>Знай, сколько<br><span style="color:var(--sage-dark)">зарабатывает блог.</span></h1>
+  <p>Заявки, клиенты, покупки и реальные оплаты — без таблиц и сложной CRM.</p>
+ </div>
+ <section class="view active" id="view-home">
+  <div class="section-head"><h2>Показатели</h2><span class="muted">за всё время</span></div>
+  <div class="grid">
+   <div class="stat"><div class="stat-label">Новые заявки</div><div class="stat-value" id="stat-new">—</div><div class="stat-foot">Всего потенциальных клиентов</div></div>
+   <div class="stat accent"><div class="stat-label">Купили</div><div class="stat-value" id="stat-won">—</div><div class="stat-foot" id="stat-conversion">Конверсия —</div></div>
+   <div class="stat"><div class="stat-label">Переговоры</div><div class="stat-value" id="stat-neg">—</div><div class="stat-foot">Ещё думают или выбирают</div></div>
+   <div class="stat"><div class="stat-label">Отказались</div><div class="stat-value" id="stat-lost">—</div><div class="stat-foot">Не стали покупать</div></div>
+  </div>
+  <div class="section-head"><h2>Деньги</h2></div>
+  <div class="money-card">
+   <div class="money-label">Уже получено</div><div class="money-primary" id="money-paid">— ₽</div>
+   <div class="money-row"><span class="muted">Сумма успешных продаж</span><strong id="money-agreed">— ₽</strong></div>
+   <div class="money-row"><span class="muted">Осталось получить</span><strong id="money-due">— ₽</strong></div>
+  </div>
+  <div style="height:14px"></div>
+  <button class="action" onclick="openDealForm()">＋ Добавить клиента</button>
+  <div class="section-head"><h2>Последние клиенты</h2><button class="action secondary small" onclick="switchView('deals')">Все клиенты →</button></div>
+  <div class="deal-list" id="recent-deals"><div class="empty">Загружаем данные…</div></div>
+ </section>
+ <section class="view" id="view-deals">
+  <div class="section-head"><h2>Клиенты и заявки</h2><button class="action small" onclick="openDealForm()">＋ Добавить</button></div>
+  <div class="chips" id="deal-filters">
+   <button class="chip active" data-filter="all">Все</button><button class="chip" data-filter="new">Новые</button><button class="chip" data-filter="negotiation">Переговоры</button><button class="chip" data-filter="won">Купили</button><button class="chip" data-filter="lost">Отказ</button>
+  </div>
+  <div class="deal-list" id="all-deals"><div class="empty">Загружаем клиентов…</div></div>
+ </section>
+ <section class="view" id="view-products">
+  <div class="section-head"><h2>Мои продукты</h2></div>
+  <p class="muted" style="margin:0 0 14px">Добавь услуги, консультации или курсы. Их можно будет выбирать при добавлении клиента.</p>
+  <div class="form-card">
+   <div class="form-grid">
+    <div><label class="label" for="product-name">Название продукта</label><input id="product-name" class="field" placeholder="Например, Английский 1 на 1" maxlength="100"></div>
+    <div><label class="label" for="product-price">Цена, ₽</label><input id="product-price" class="field" inputmode="decimal" placeholder="Например, 3000"></div>
+   </div>
+   <div class="form-actions"><button class="action" onclick="createProduct()">Сохранить продукт</button></div><div class="error" id="product-error"></div>
+  </div>
+  <div class="section-head"><h2>Список продуктов</h2><span class="muted" id="product-count"></span></div>
+  <div class="deal-list" id="products-list"><div class="empty">Пока нет продуктов</div></div>
+ </section>
+</main>
+<nav class="tabs"><div class="tabs-inner">
+ <button class="tab active" data-view="home"><span class="ico">◫</span>Обзор</button>
+ <button class="tab" data-view="deals"><span class="ico">♧</span>Клиенты</button>
+ <button class="tab" data-view="products"><span class="ico">◇</span>Продукты</button>
+</div></nav>
+<div class="modal-backdrop" id="deal-modal" onclick="if(event.target===this)closeModal('deal-modal')">
+ <div class="modal">
+  <div class="modal-head"><h2>Новый клиент</h2><button class="close" onclick="closeModal('deal-modal')">×</button></div>
+  <div class="form-grid">
+   <div><label class="label" for="deal-customer">Имя клиента</label><input id="deal-customer" class="field" placeholder="Например, Анна" maxlength="100"></div>
+   <div><label class="label" for="deal-product">Что хочет купить?</label><select id="deal-product" class="field"><option value="">Выбери продукт или оставь пустым</option></select></div>
+   <div><label class="label" for="deal-amount">Сумма, ₽</label><input id="deal-amount" class="field" inputmode="decimal" placeholder="Можно оставить пустым"></div>
+   <div><label class="label" for="deal-status">Статус</label><select id="deal-status" class="field"><option value="new">Новая заявка</option><option value="negotiation">Переговоры</option><option value="won">Купил</option><option value="lost">Отказался</option></select></div>
+   <div><label class="label" for="deal-source">Откуда пришёл клиент <span class="muted">(необязательно)</span></label><input id="deal-source" class="field" placeholder="Например, Instagram"></div>
+  </div>
+  <div class="error" id="deal-error"></div>
+  <div class="form-actions"><button class="action secondary" onclick="closeModal('deal-modal')">Отмена</button><button class="action" onclick="createDeal()">Сохранить клиента</button></div>
+ </div>
+</div>
+<div class="modal-backdrop" id="payment-modal" onclick="if(event.target===this)closeModal('payment-modal')">
+ <div class="modal">
+  <div class="modal-head"><h2>Добавить оплату</h2><button class="close" onclick="closeModal('payment-modal')">×</button></div>
+  <p class="muted" id="payment-caption" style="margin:0 0 14px"></p>
+  <label class="label" for="payment-amount">Получено, ₽</label><input id="payment-amount" class="field" inputmode="decimal" placeholder="Например, 1500">
+  <div class="error" id="payment-error"></div>
+  <div class="form-actions"><button class="action secondary" onclick="closeModal('payment-modal')">Отмена</button><button class="action" onclick="createPayment()">Сохранить оплату</button></div>
+ </div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const tg=window.Telegram?.WebApp;tg?.ready();tg?.expand();tg?.setHeaderColor?.('#f7faf4');tg?.setBackgroundColor?.('#f7faf4');
+const initData=tg?.initData||'';const $=id=>document.getElementById(id);
+let state={profile:null,products:[],deals:[],filter:'all',paymentDeal:null};
+const money=v=>new Intl.NumberFormat('ru-RU',{maximumFractionDigits:0}).format(Number(v||0))+' ₽';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function parseAmount(v){if(!String(v??'').trim())return null;const n=Number(String(v).replace(/\s/g,'').replace(',','.').replace(/[^\d.]/g,''));return Number.isFinite(n)&&n>=0?n:NaN}
+async function api(path,method='GET',body){const url=method==='GET'?path+'?init_data='+encodeURIComponent(initData):path;const r=await fetch(url,{method,headers:{'Content-Type':'application/json'},body:body?JSON.stringify({...body,init_data:initData}):undefined});let d={};try{d=await r.json()}catch(e){}if(!r.ok)throw Error(d.detail||'Не удалось выполнить запрос');return d}
+function notify(text){$('toast').textContent=text;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),2100);try{tg?.HapticFeedback?.notificationOccurred('success')}catch(e){}}
+function statusLabel(s){return({new:'Новая заявка',negotiation:'Переговоры',won:'Купил',lost:'Отказался'})[s]||s}
+function statusPill(s){return '<span class="pill '+esc(s)+'">'+statusLabel(s)+'</span>'}
+function dealCard(d){const paid=Number(d.paid_total||0),amount=d.amount_agreed==null?'Сумма не указана':money(d.amount_agreed);return '<article class="deal"><div class="deal-top"><div style="min-width:0"><div class="deal-name">'+esc(d.customer_name)+'</div><div class="deal-product">'+esc(d.product_name||'Продукт не выбран')+(d.source?' · '+esc(d.source):'')+'</div></div><div class="deal-amount">'+amount+'</div></div><div class="deal-bottom"><div>'+statusPill(d.status)+(paid>0?'<div class="muted" style="margin-top:6px">Оплачено: '+money(paid)+'</div>':'')+'</div><div class="deal-controls"><select aria-label="Статус" class="field" style="width:auto;min-height:36px;padding:0 8px;font-size:10px" onchange="changeStatus(\''+d.id+'\',this.value)"><option value="new" '+(d.status==='new'?'selected':'')+'>Новая</option><option value="negotiation" '+(d.status==='negotiation'?'selected':'')+'>Переговоры</option><option value="won" '+(d.status==='won'?'selected':'')+'>Купил</option><option value="lost" '+(d.status==='lost'?'selected':'')+'>Отказ</option></select><button class="action secondary small" onclick="openPayment(\''+d.id+'\')">＋ Оплата</button></div></div></article>'}
+function render(){
+ if(state.profile)$('welcome').textContent='Привет, '+state.profile.display_name+' 👋';
+ const deals=state.deals,counts={new:0,won:0,negotiation:0,lost:0};let agreed=0,paid=0;
+ deals.forEach(d=>{counts[d.status]=(counts[d.status]||0)+1;paid+=Number(d.paid_total||0);if(d.status==='won')agreed+=Number(d.amount_agreed||0)});
+ $('stat-new').textContent=deals.length;$('stat-won').textContent=counts.won;$('stat-neg').textContent=counts.negotiation;$('stat-lost').textContent=counts.lost;$('stat-conversion').textContent='Конверсия '+(deals.length?Math.round(counts.won/deals.length*100):0)+'%';
+ $('money-paid').textContent=money(paid);$('money-agreed').textContent=money(agreed);$('money-due').textContent=money(Math.max(0,agreed-paid));
+ $('recent-deals').innerHTML=deals.length?deals.slice(0,3).map(dealCard).join(''):'<div class="empty">Пока нет клиентов. Добавь первую заявку — и CHEV начнёт собирать статистику.</div>';
+ const filtered=state.filter==='all'?deals:deals.filter(d=>d.status===state.filter);
+ $('all-deals').innerHTML=filtered.length?filtered.map(dealCard).join(''):'<div class="empty">В этой категории пока пусто.</div>';
+ $('products-list').innerHTML=state.products.length?state.products.map(p=>'<div class="product"><div><div class="product-name">'+esc(p.name)+'</div><div class="product-price">'+(p.price==null?'Цена не указана':money(p.price))+'</div></div><span class="pill">Активен</span></div>').join(''):'<div class="empty">Добавь первый продукт — например, урок английского или консультацию.</div>';
+ $('product-count').textContent=state.products.length+' шт.';
+ const select=$('deal-product');const chosen=select.value;select.innerHTML='<option value="">Выбери продукт или оставь пустым</option>'+state.products.map(p=>'<option value="'+p.id+'">'+esc(p.name)+'</option>').join('');if(state.products.some(p=>p.id===chosen))select.value=chosen;
+}
+function switchView(name){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id==='view-'+name));document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.view===name));window.scrollTo({top:0,behavior:'smooth'})}
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>switchView(b.dataset.view));
+document.querySelectorAll('#deal-filters .chip').forEach(b=>b.onclick=()=>{state.filter=b.dataset.filter;document.querySelectorAll('#deal-filters .chip').forEach(x=>x.classList.toggle('active',x===b));render()});
+$('deal-product').onchange=()=>{const p=state.products.find(x=>x.id===$('deal-product').value);if(p&&p.price!=null)$('deal-amount').value=String(p.price)};
+function openModal(id){$(id).classList.add('open')}function closeModal(id){$(id).classList.remove('open')}
+function openDealForm(){$('deal-customer').value='';$('deal-amount').value='';$('deal-status').value='new';$('deal-source').value='';$('deal-error').textContent='';render();openModal('deal-modal')}
+async function createDeal(){try{const customer=$('deal-customer').value.trim();const amount=parseAmount($('deal-amount').value);if(customer.length<1)throw Error('Напиши имя клиента.');if(Number.isNaN(amount))throw Error('Проверь сумму — укажи число в рублях.');const p=state.products.find(x=>x.id===$('deal-product').value);await api('/api/chev/deals','POST',{customer_name:customer,product_id:p?.id||null,amount_agreed:amount,status:$('deal-status').value,source:$('deal-source').value.trim()});closeModal('deal-modal');await load();notify('Клиент добавлен');switchView('deals')}catch(e){$('deal-error').textContent=e.message}}
+async function changeStatus(id,status){try{await api('/api/chev/deals/'+id,'PATCH',{status});await load();notify('Статус обновлён')}catch(e){notify(e.message);await load()}}
+function openPayment(id){state.paymentDeal=id;const d=state.deals.find(x=>x.id===id);$('payment-caption').textContent=d?d.customer_name+' · '+(d.product_name||''):'Клиент';$('payment-amount').value='';$('payment-error').textContent='';openModal('payment-modal')}
+async function createPayment(){try{const amount=parseAmount($('payment-amount').value);if(amount===null||Number.isNaN(amount)||amount<=0)throw Error('Укажи сумму оплаты больше нуля.');await api('/api/chev/deals/'+state.paymentDeal+'/payments','POST',{amount});closeModal('payment-modal');await load();notify('Оплата учтена')}catch(e){$('payment-error').textContent=e.message}}
+async function createProduct(){try{const name=$('product-name').value.trim(),price=parseAmount($('product-price').value);if(!name)throw Error('Напиши название продукта.');if(Number.isNaN(price))throw Error('Проверь цену.');await api('/api/chev/products','POST',{name,price});$('product-name').value='';$('product-price').value='';$('product-error').textContent='';await load();notify('Продукт сохранён')}catch(e){$('product-error').textContent=e.message}}
+async function load(){try{const d=await api('/api/chev/overview');state.profile=d.profile;state.products=d.products||[];state.deals=d.deals||[];render()}catch(e){document.querySelector('main').innerHTML='<div class="hero"><span class="eyebrow">CHEV</span><h1>Не удалось открыть кабинет</h1><p>'+esc(e.message)+'</p><p style="margin-top:12px">Вернись в Telegram и открой CHEV через кнопку в боте.</p></div>'}}
+load();
+</script>
+</body>
+</html>

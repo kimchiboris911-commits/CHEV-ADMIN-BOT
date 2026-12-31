@@ -323,6 +323,16 @@ def parse_hours(raw_range: str) -> tuple[str, str]:
     return f"{start_hour:02d}:{start_minute:02d}", f"{end_hour:02d}:{end_minute:02d}"
 
 
+def parse_tg_time(value) -> time:
+    """Parse Postgres TIME values such as HH:MM or HH:MM:SS."""
+    if isinstance(value, time):
+        return value.replace(tzinfo=None)
+    try:
+        return time.fromisoformat(str(value).strip()).replace(tzinfo=None)
+    except (TypeError, ValueError):
+        raise ValueError(f"Некорректное время в расписании: {value!r}")
+
+
 def parse_days(raw: str) -> list[int]:
     value = (raw or "").lower().replace("ё", "е").strip()
     if re.search(r"\b(?:вся\s+недел\w*|всю\s+недел\w*|кажд\w*\s+день|ежедневно|все\s+дни|7\s*/\s*7)\b", value):

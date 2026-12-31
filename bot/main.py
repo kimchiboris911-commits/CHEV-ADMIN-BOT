@@ -1585,15 +1585,15 @@ h1{font-size:clamp(34px,9vw,47px);line-height:.99;letter-spacing:-.065em;margin:
 .service.selected{border-color:#9cbe91;background:#f4f9f1;box-shadow:0 0 0 2px rgba(134,173,123,.12)}
 .service-icon{width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;border-radius:14px;background:#f0f5ed;color:#64875b;font-size:19px}
 .service-copy{min-width:0;flex:1}.service strong{display:block;font-size:14px;line-height:1.25;margin-bottom:5px}.meta{font-size:12px;color:var(--muted)}.price{font-size:13px;font-weight:800;color:#526e4d;white-space:nowrap}.radio{width:19px;height:19px;border:1.5px solid #d5dfd1;border-radius:50%;flex:0 0 19px}.selected .radio{border:6px solid var(--sage-dark)}
-.wheel-card{padding:18px 14px 15px;border:1px solid var(--line);border-radius:22px;background:#fff;box-shadow:var(--shadow)}
-.wheel-labels,.wheels{display:grid;grid-template-columns:1fr 1.35fr .9fr;gap:8px}.wheel-labels{padding:0 5px 9px;color:#859083;font-size:10px;font-weight:800;text-align:center;text-transform:uppercase;letter-spacing:.09em}
-.wheel{position:relative;height:220px;overflow-y:auto;overscroll-behavior:contain;scroll-snap-type:y mandatory;scrollbar-width:none;border-radius:15px;background:#f8faf6;padding:88px 3px}.wheel::-webkit-scrollbar{display:none}
-.wheel:before,.wheel:after{content:"";position:sticky;left:0;right:0;display:block;height:0;z-index:2;pointer-events:none}
-.wheel-option{height:42px;display:flex;align-items:center;justify-content:center;scroll-snap-align:center;border-radius:11px;color:#929b90;font-size:15px;font-weight:650;white-space:nowrap;cursor:pointer}
-.wheel-option.selected{background:#e8f2e3;color:#29452c;font-size:17px;font-weight:850}
-.wheel-note{margin-top:12px;text-align:center;font-size:11px;color:var(--muted)}
-.month-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:13px}.month-nav strong{font-size:15px;font-weight:850}.nav-arrow{width:35px;height:35px;border:1px solid var(--line);border-radius:12px;background:white;color:var(--ink);font-size:18px}
-.slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.slot{min-height:51px;border:1px solid var(--line);border-radius:15px;background:#fff;color:var(--ink);font-size:14px;font-weight:800;cursor:pointer}.slot.selected{background:#e8f2e3;border-color:#9fbe94;color:#385d35;box-shadow:inset 0 0 0 1px #9fbe94}
+.wheel-card{padding:18px 14px 17px;border:1px solid var(--line);border-radius:22px;background:#fff;box-shadow:var(--shadow)}
+.wheel-labels,.wheels{display:grid;grid-template-columns:.8fr 1.3fr 1fr;gap:9px}.wheel-labels{padding:0 4px 8px;color:#758176;font-size:12px;font-weight:650;text-align:left}
+.wheel-select{width:100%;height:64px;min-width:0;padding:0 12px;border:1.5px solid #dce4d9;border-radius:8px;background:#fff;color:#243328;font-size:18px;font-weight:600;outline:none;appearance:auto}
+.wheel-select:focus{border-color:#82a978;box-shadow:0 0 0 3px rgba(134,173,123,.14)}
+.wheel-note{margin-top:13px;text-align:center;font-size:12px;color:var(--muted)}
+.time-picker-card{padding:18px;border:1px solid var(--line);border-radius:22px;background:#fff;box-shadow:var(--shadow)}
+.time-select{width:100%;height:66px;padding:0 16px;border:1.5px solid #dce4d9;border-radius:10px;background:#fff;color:#243328;font-size:22px;font-weight:700;outline:none}
+.time-select:focus{border-color:#82a978;box-shadow:0 0 0 3px rgba(134,173,123,.14)}
+.time-caption{margin-top:10px;color:var(--muted);font-size:12px}
 .slot-period{font-size:11px;color:var(--muted);font-weight:800;letter-spacing:.08em;text-transform:uppercase;margin:16px 0 9px}
 .empty{padding:19px 14px;border:1px dashed #dce5d8;border-radius:17px;color:var(--muted);font-size:13px;text-align:center;background:rgba(255,255,255,.55)}
 .form-card{padding:18px;border:1px solid var(--line);border-radius:21px;background:white;box-shadow:var(--shadow)}.field-label{display:block;margin:0 0 8px 2px;font-size:11px;font-weight:800;color:#667366}.field{width:100%;height:53px;padding:0 14px;border:1px solid var(--line);border-radius:14px;background:#f9fbf7;color:var(--ink);outline:none;font-size:15px}.field:focus{border-color:#9cbd91;box-shadow:0 0 0 3px rgba(134,173,123,.14)}.field::placeholder{color:#a1aaa0}
@@ -1609,7 +1609,7 @@ h1{font-size:clamp(34px,9vw,47px);line-height:.99;letter-spacing:-.065em;margin:
 <div class="progress" id="progress"><i class="active"></i><i></i><i></i><i></i></div>
 <div id="booking">
 <section class="screen active" data-step="0"><div class="step-title"><span class="step-num">01</span>Что вас интересует?</div><p class="hint">Выберите подходящую услугу</p><div id="services" class="services"><div class="empty">Загружаем услуги…</div></div></section>
-<section class="screen" data-step="1"><div class="step-title"><span class="step-num">02</span>Выберите дату</div><p class="hint">Прокручивайте день, месяц и год</p><div class="wheel-card"><div class="wheel-labels"><span>День</span><span>Месяц</span><span>Год</span></div><div class="wheels"><div class="wheel" id="dayWheel"></div><div class="wheel" id="monthWheel"></div><div class="wheel" id="yearWheel"></div></div><div class="wheel-note" id="dateNote">Выберите доступную дату</div></div></section>
+<section class="screen" data-step="1"><div class="step-title"><span class="step-num">02</span>Выберите дату</div><p class="hint">Прокручивайте день, месяц и год</p><div class="wheel-card"><div class="wheel-labels"><span>День</span><span>Месяц</span><span>Год</span></div><div class="wheels"><select class="wheel-select" id="daySelect" aria-label="День"></select><select class="wheel-select" id="monthSelect" aria-label="Месяц"></select><select class="wheel-select" id="yearSelect" aria-label="Год"></select></div><div class="wheel-note" id="dateNote">Выберите доступную дату</div></div></section>
 <section class="screen" data-step="2"><div class="step-title"><span class="step-num">03</span>Удобное время</div><p class="hint" id="chosenDate"></p><div id="slots"><div class="empty">Загружаем свободное время…</div></div></section>
 <section class="screen" data-step="3"><div class="step-title"><span class="step-num">04</span>Как вас зовут?</div><p class="hint">Оставьте имя — подтверждение придёт в Telegram</p><div class="form-card"><label class="field-label" for="name">Ваше имя</label><input id="name" class="field" placeholder="Например, Алексей" maxlength="80" autocomplete="name"></div><div id="summary" class="summary"></div></section>
 <div id="error" class="error" role="alert"></div>
@@ -1646,24 +1646,34 @@ function renderSummary(){
 function setStep(n){step=Math.max(0,Math.min(3,n));renderStep();haptic();}
 function monthName(y,m){return new Date(y,m-1,1).toLocaleDateString('ru-RU',{month:'long'});}
 function dateFromParts(y,m,d){return y+'-'+String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0');}
-function populateWheel(id,items,selected,formatter,onPick){
+function setSelectOptions(id,items,value,labeler){
  const el=$(id);el.innerHTML='';
- items.forEach(item=>{const b=document.createElement('div');b.className='wheel-option'+(item.value===selected?' selected':'');b.dataset.value=item.value;b.textContent=formatter(item);b.onclick=()=>{onPick(item.value);};el.append(b);});
- const active=el.querySelector('.selected');if(active)el.scrollTop=active.offsetTop-(el.clientHeight-active.offsetHeight)/2;
- el.onscroll=()=>{if(wheelBusy)return;clearTimeout(el._timer);el._timer=setTimeout(()=>{const center=el.getBoundingClientRect().top+el.clientHeight/2;let best=null,dist=Infinity;el.querySelectorAll('.wheel-option').forEach(x=>{const r=x.getBoundingClientRect(),d=Math.abs(r.top+r.height/2-center);if(d<dist){dist=d;best=x;}});if(best&&best.dataset.value!==String(selected))onPick(best.dataset.value,false);},90);};
+ items.forEach(item=>{const option=document.createElement('option');option.value=String(item.value);option.textContent=labeler(item);el.append(option);});
+ if(items.some(x=>String(x.value)===String(value)))el.value=String(value);
 }
-function syncWheelSelection(id,value){$(id).querySelectorAll('.wheel-option').forEach(x=>x.classList.toggle('selected',x.dataset.value===String(value)));}
 function buildDateWheel(){
- const parsed=availableDates.map(v=>({v,d:new Date(v+'T12:00:00')}));if(!parsed.length){$('dateNote').textContent='Нет доступных дат в расписании';return;}
- const dateSet=new Set(availableDates);
- let current=day||availableDates[0],parts=current.split('-').map(Number),yy=parts[0],mm=parts[1],dd=parts[2];
- years=[...new Set(parsed.map(x=>x.d.getFullYear()))].sort((a,b)=>a-b);
- function validFor(y,m){return parsed.filter(x=>x.d.getFullYear()===Number(y)&&x.d.getMonth()+1===Number(m)).map(x=>x.d.getDate()).sort((a,b)=>a-b);}
- function updateNote(){day=dateFromParts(yy,mm,dd);$('dateNote').textContent=dateLabel(day);$('next').disabled=false;}
- function pickYear(v,scroll=true){yy=Number(v);let validMonths=[...new Set(parsed.filter(x=>x.d.getFullYear()===yy).map(x=>x.d.getMonth()+1))].sort((a,b)=>a-b);if(!validMonths.includes(mm))mm=validMonths[0];let valid=validFor(yy,mm);if(!valid.includes(dd))dd=valid[0];wheelBusy=true;populateWheel('monthWheel',validMonths.map(v=>({value:v})),mm,x=>monthName(yy,x.value),pickMonth);populateWheel('dayWheel',valid.map(v=>({value:v})),dd,x=>String(x.value),pickDay);populateWheel('yearWheel',years.map(v=>({value:v})),yy,x=>String(x.value),pickYear);wheelBusy=false;updateNote();}
- function pickMonth(v){mm=Number(v);let valid=validFor(yy,mm);if(!valid.includes(dd))dd=valid[0];wheelBusy=true;populateWheel('dayWheel',valid.map(v=>({value:v})),dd,x=>String(x.value),pickDay);syncWheelSelection('monthWheel',mm);wheelBusy=false;updateNote();}
- function pickDay(v){dd=Number(v);syncWheelSelection('dayWheel',dd);updateNote();}
- wheelBusy=true;populateWheel('yearWheel',years.map(v=>({value:v})),yy,x=>String(x.value),pickYear);populateWheel('monthWheel',[...new Set(parsed.filter(x=>x.d.getFullYear()===yy).map(x=>x.d.getMonth()+1))].map(v=>({value:v})),mm,x=>monthName(yy,x.value),pickMonth);populateWheel('dayWheel',validFor(yy,mm).map(v=>({value:v})),dd,x=>String(x.value),pickDay);wheelBusy=false;updateNote();
+ const parsed=availableDates.map(v=>({v,d:new Date(v+'T12:00:00')}));
+ if(!parsed.length){$('dateNote').textContent='Нет доступных дат в расписании';return;}
+ let [yy,mm,dd]=(day||availableDates[0]).split('-').map(Number);
+ const monthNames=Array.from({length:12},(_,i)=>new Date(2020,i,1).toLocaleDateString('ru-RU',{month:'long'}));
+ function datesFor(y,m){return parsed.filter(x=>x.d.getFullYear()===Number(y)&&x.d.getMonth()+1===Number(m));}
+ function refresh(){
+  const years=[...new Set(parsed.map(x=>x.d.getFullYear()))].sort((a,b)=>a-b);
+  const months=[...new Set(parsed.filter(x=>x.d.getFullYear()===yy).map(x=>x.d.getMonth()+1))].sort((a,b)=>a-b);
+  if(!months.includes(mm))mm=months[0];
+  const days=datesFor(yy,mm).map(x=>x.d.getDate()).sort((a,b)=>a-b);
+  if(!days.includes(dd))dd=days[0];
+  setSelectOptions('yearSelect',years.map(value=>({value})),yy,x=>String(x.value));
+  setSelectOptions('monthSelect',months.map(value=>({value})),mm,x=>monthNames[x.value-1]);
+  setSelectOptions('daySelect',days.map(value=>({value})),dd,x=>String(x.value));
+  day=dateFromParts(yy,mm,dd);
+  $('dateNote').textContent=dateLabel(day);
+  $('next').disabled=false;
+ }
+ $('yearSelect').onchange=()=>{yy=Number($('yearSelect').value);refresh();haptic();};
+ $('monthSelect').onchange=()=>{mm=Number($('monthSelect').value);refresh();haptic();};
+ $('daySelect').onchange=()=>{dd=Number($('daySelect').value);refresh();haptic();};
+ refresh();
 }
 async function loadDates(){
  $('dateNote').textContent='Загружаем доступные даты…';
@@ -1672,9 +1682,15 @@ async function loadDates(){
 }
 function renderSlots(slots){
  $('slots').innerHTML='';
- if(!slots.length){$('slots').innerHTML='<div class="empty">На эту дату свободного времени нет. Вернитесь назад и выберите другой день.</div>';return;}
- const groups=[['Утро',slots.filter(x=>Number(x.slice(0,2))<12)],['День',slots.filter(x=>Number(x.slice(0,2))>=12&&Number(x.slice(0,2))<17)],['Вечер',slots.filter(x=>Number(x.slice(0,2))>=17)]];
- groups.forEach(([label,items])=>{if(!items.length)return;const h=document.createElement('div');h.className='slot-period';h.textContent=label;$('slots').append(h);const grid=document.createElement('div');grid.className='slots';items.forEach(t=>{const b=document.createElement('button');b.className='slot'+(slot===t?' selected':'');b.textContent=t;b.onclick=()=>{slot=t;haptic();document.querySelectorAll('.slot').forEach(x=>x.classList.remove('selected'));b.classList.add('selected');updateNext();};grid.append(b);});$('slots').append(grid);});
+ if(!slots.length){$('slots').innerHTML='<div class="empty">На эту дату нет свободного времени в рабочем расписании. Выберите другую дату.</div>';return;}
+ const card=document.createElement('div');card.className='time-picker-card';
+ const select=document.createElement('select');select.className='time-select';select.id='timeSelect';select.setAttribute('aria-label','Время записи');
+ const placeholder=document.createElement('option');placeholder.value='';placeholder.textContent='Выберите время';placeholder.disabled=true;placeholder.selected=true;select.append(placeholder);
+ slots.forEach(t=>{const o=document.createElement('option');o.value=t;o.textContent=t;select.append(o);});
+ select.onchange=()=>{slot=select.value||null;haptic();updateNext();};
+ card.append(select);
+ const caption=document.createElement('div');caption.className='time-caption';caption.textContent='Показаны только свободные интервалы в рабочее время специалиста.';card.append(caption);
+ $('slots').append(card);
 }
 async function loadSlots(){slot=null;$('chosenDate').textContent=dateLabel(day);$('slots').innerHTML='<div class="empty">Ищем свободные интервалы…</div>';const d=await api('/api/miniapp/'+slug+'/slots',{service_id:service.id,date:day});renderSlots(d.slots||[]);updateNext();}
 async function boot(){

@@ -8,6 +8,7 @@ import re
 import secrets
 from urllib.parse import parse_qsl
 from contextlib import asynccontextmanager
+from pathlib import Path
 from datetime import date, datetime, time, timedelta
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -1229,6 +1230,199 @@ async def admin_businesses(chat_id: int):
     await send_message(chat_id, "\n\n".join(lines))
 
 
+
+
+async def get_creator_profile(user_id: int):
+    rows = await db_get(
+        "creator_profiles",
+        {
+            "select": "telegram_user_id,display_name,telegram_username,niche,currency,created_at",
+            "telegram_user_id": f"eq.{user_id}",
+            "limit": "1",
+        },
+    )
+    return rows[0] if rows else None
+
+
+def creator_app_keyboard():
+    if not PUBLIC_BASE_URL:
+        return None
+    return inline_keyboard([[{
+        "text": "📊 Открыть CHEV",
+        "web_app": {"url": f"{PUBLIC_BASE_URL.rstrip('/')}/deals"},
+    }]])
+
+
+async def creator_start(chat_id: int, user_id: int, sender: dict):
+    profile = await get_creator_profile(user_id)
+    if profile:
+        await send_message(
+            chat_id,
+            f"С возвращением, <b>{esc(profile['display_name'])}</b>! 👋\n\n"
+            "Твои заявки, продажи и оплаты собраны в одном месте. "
+            "Открой панель CHEV, чтобы добавить клиента или посмотреть статистику.",
+            creator_app_keyboard(),
+        )
+        return
+    await send_message(
+        chat_id,
+        "🌿 <b>Добро пожаловать в CHEV</b>\n\n"
+        "<b>CHEV — твой личный помощник по продажам из блога.</b>\n\n"
+        "Ты публикуешь контент, люди приходят за уроками, консультациями, курсами или другими продуктами. "
+        "CHEV помогает не терять картину продаж: сколько заявок пришло, кто ещё думает, кто купил и сколько денег реально получено.\n\n"
+        "<b>Всё просто:</b>\n"
+        "• добавляй клиента за 10–15 секунд;\n"
+        "• меняй статус по мере общения;\n"
+        "• учитывай полные и частичные оплаты;\n"
+        "• смотри конверсию и выручку в рублях.\n\n"
+        "CHEV не читает твои переписки и не отправляет сообщения за тебя — ты сам отмечаешь только важные заявки. "
+        "Данные доступны только в твоём профиле.",
+        inline_keyboard([
+            [button("Как это работает", "intro|details")],
+            [button("Создать профиль →", "reg|start")],
+        ]),
+    )
+
+
+async def begin_creator_registration(chat_id: int, user_id: int):
+    profile = await get_creator_profile(user_id)
+    if profile:
+        await creator_start(chat_id, user_id, {})
+        return
+    await save_session(user_id, chat_id, "creator_reg_name", {})
+    await send_message(
+        chat_id,
+        "✨ <b>Создадим твой CHEV-профиль</b>\n\n"
+        "Это займёт около минуты. Сначала напиши, как к тебе обращаться.\n\n"
+        "Например: <b>Анна</b> или <b>Максим</b>.",
+        inline_keyboard([[button("Отмена", "reg|cancel")]]),
+    )
+
+
+def parse_rub_amount(raw: str, *, allow_zero: bool = True):
+    value = re.sub(r"[^0-9,\.]", "", str(raw or "").replace(" ", "")).replace(",", ".")
+    if not value:
+        return None
+    if value.count(".") > 1:
+        raise ValueError("Укажи сумму числом, например 3000.")
+    try:
+        amount = float(value)
+    except ValueError:
+        raise ValueError("Укажи сумму числом, например 3000.")
+    if amount < 0 or (not allow_zero and amount <= 0) or amount > 999999999:
+        raise ValueError("Сумма должна быть положительным числом в рублях.")
+    return round(amount, 2)
+
+
+async def finish_creator_registration(chat_id: int, user_id: int, sender: dict, data: dict):
+    profile_payload = {
+        "telegram_user_id": user_id,
+        "display_name": data["display_name"],
+        "telegram_username": sender.get("username"),
+        "niche": data["niche"],
+        "currency": "RUB",
+    }
+    await db_post(
+        "creator_profiles",
+        profile_payload,
+        prefer="resolution=merge-duplicates,return=representation",
+    )
+    product_name = (data.get("product_name") or "").strip()
+    if product_name:
+        await db_post(
+            "creator_products",
+            {
+                "telegram_user_id": user_id,
+                "name": product_name[:100],
+                "price": data.get("product_price"),
+                "is_active": True,
+            },
+        )
+    await clear_session(user_id)
+    await send_message(
+        chat_id,
+        f"✅ <b>Готово, {esc(data['display_name']}!</b>\n\n"
+        "Профиль CHEV создан. Теперь можешь добавлять клиентов, отмечать покупки и фиксировать оплаты. "
+        "Все суммы отображаются в рублях.\n\n"
+        "Начни с первой заявки или добавь свои продукты в панели.",
+        creator_app_keyboard(),
+    )
+
+
+async def handle_creator_registration(message: dict, session: dict):
+    chat_id = message["chat"]["id"]
+    user_id = message["from"]["id"]
+    sender = message.get("from") or {}
+    text = (message.get("text") or "").strip()
+    data = dict(session.get("data") or {})
+    state = session["state"]
+
+    if text.lower() == "/cancel":
+        await clear_session(user_id)
+        await creator_start(chat_id, user_id, sender)
+        return
+
+    if state == "creator_reg_name":
+        if not 2 <= len(text) <= 60:
+            await send_message(chat_id, "Имя должно быть от 2 до 60 символов. Напиши, как к тебе обращаться.")
+            return
+        data["display_name"] = text
+        await save_session(user_id, chat_id, "creator_reg_niche", data)
+        await send_message(
+            chat_id,
+            "Отлично! Теперь напиши свою нишу или направление.\n\n"
+            "Например: <b>английский язык</b>, фитнес, психология, дизайн, блог о финансах.",
+        )
+        return
+
+    if state == "creator_reg_niche":
+        if not 2 <= len(text) <= 100:
+            await send_message(chat_id, "Напиши направление длиной от 2 до 100 символов.")
+            return
+        data["niche"] = text
+        await save_session(user_id, chat_id, "creator_reg_product", data)
+        await send_message(
+            chat_id,
+            "Что ты продаёшь через блог?\n\n"
+            "Например: индивидуальные уроки английского, консультации, курс или тренировки.\n"
+            "Можно пропустить этот шаг командой /skip.",
+        )
+        return
+
+    if state == "creator_reg_product":
+        if text.lower() == "/skip":
+            data["product_name"] = ""
+            data["product_price"] = None
+            await finish_creator_registration(chat_id, user_id, sender, data)
+            return
+        if not 2 <= len(text) <= 100:
+            await send_message(chat_id, "Название продукта должно быть от 2 до 100 символов или отправь /skip.")
+            return
+        data["product_name"] = text
+        await save_session(user_id, chat_id, "creator_reg_price", data)
+        await send_message(
+            chat_id,
+            "Укажи стандартную стоимость этого продукта в рублях.\n\n"
+            "Например: <b>3000</b>. Это можно будет изменить позже. Если цены пока нет — /skip.",
+        )
+        return
+
+    if state == "creator_reg_price":
+        if text.lower() == "/skip":
+            data["product_price"] = None
+        else:
+            try:
+                data["product_price"] = parse_rub_amount(text)
+            except ValueError as exc:
+                await send_message(chat_id, esc(str(exc)))
+                return
+            if data["product_price"] is None:
+                await send_message(chat_id, "Напиши цену числом, например 3000, или /skip.")
+                return
+        await finish_creator_registration(chat_id, user_id, sender, data)
+        return
+
+
 async def handle_message(message: dict):
     chat = message.get("chat") or {}
     chat_id = chat.get("id")
@@ -1249,13 +1443,11 @@ async def handle_message(message: dict):
     if command == "/help":
         await send_message(
             chat_id,
-            "CHEV AUTOMATION — онлайн-запись в Telegram.\n\n"
-            "Клиентам: откройте персональную ссылку бизнеса.\n"
-            "Владельцам: подключите уведомления по ссылке, которую выдал администратор, затем используйте /bookings.\n\n"
-            "Команда администратора для создания профиля: /create (описание можно писать своими словами).\n"
-            "Обновить фото: /setphoto slug; убрать фото: /removephoto slug.\n"
-            "Изменить валюту: /setcurrency slug RUB.\n"
-            "Ваш Telegram ID: /myid.",
+            "CHEV — помощник по продажам блогера.\n\n"
+            "Добавляй заявки от подписчиков, отмечай статусы и фиксируй оплаты. "
+            "В панели видны продажи, конверсия и фактически полученные деньги — всё в рублях.\n\n"
+            "Открыть панель: /start. Отменить текущий шаг: /cancel.\n"
+            "Административные команды старого модуля записи доступны отдельно.",
         )
         return
     if command == "/cancel":
@@ -1269,13 +1461,7 @@ async def handle_message(message: dict):
         elif payload.startswith("o_"):
             await connect_owner(chat_id, user_id, payload[2:], sender.get("username"))
         else:
-            await send_message(
-                chat_id,
-                "Добро пожаловать в <b>CHEV AUTOMATION</b>.\n\n"
-                "Чтобы записаться, откройте персональную ссылку нужного бизнеса.\n"
-                "Владельцу бизнеса нужна отдельная ссылка подключения уведомлений.\n\n"
-                "Свой Telegram ID можно узнать командой /myid.",
-            )
+            await creator_start(chat_id, user_id, sender)
         return
     if command == "/create":
         if not is_admin(user_id):
@@ -1343,8 +1529,15 @@ async def handle_message(message: dict):
         return
 
     session = await get_session(user_id)
+    if session and session["state"].startswith("creator_reg_"):
+        await handle_creator_registration(message, session)
+        return
     if not session:
-        await send_message(chat_id, "Чтобы начать, откройте персональную ссылку бизнеса или отправьте /help.")
+        profile = await get_creator_profile(user_id)
+        if profile:
+            await creator_start(chat_id, user_id, sender)
+        else:
+            await send_message(chat_id, "Нажми /start, чтобы узнать о CHEV и создать свой профиль.")
         return
 
     if session["state"].startswith("admin_"):
@@ -1400,6 +1593,28 @@ async def handle_callback(callback: dict):
         except Exception:
             pass
     if not user_id or not chat_id:
+        return
+    if data == "intro|details":
+        await send_message(
+            chat_id,
+            "🌿 <b>Как работает CHEV</b>\n\n"
+            "<b>1. Добавляешь заявку.</b> Когда человек интересуется твоим продуктом, внеси имя, продукт и сумму. Обычно это занимает 10–15 секунд.\n\n"
+            "<b>2. Обновляешь статус.</b> «Новая заявка», «Переговоры», «Купил» или «Отказался».\n\n"
+            "<b>3. Фиксируешь оплату.</b> Можно записывать частичные платежи: CHEV отдельно покажет сумму продажи и деньги, которые уже пришли.\n\n"
+            "<b>4. Смотришь аналитику.</b> Заявки, покупки, отказы, конверсия и выручка в рублях.\n\n"
+            "CHEV не подключается к твоим личным перепискам — все данные добавляешь только ты.",
+            inline_keyboard([[button("Создать профиль →", "reg|start")]]),
+        )
+        return
+    if data == "reg|start":
+        await begin_creator_registration(chat_id, user_id)
+        return
+    if data == "reg|cancel":
+        await clear_session(user_id)
+        await creator_start(chat_id, user_id, sender)
+        return
+    if data == "home|open":
+        await creator_start(chat_id, user_id, sender)
         return
     if data.startswith("scenario|"):
         if not is_admin(user_id):
@@ -1540,7 +1755,7 @@ async def lifespan(_: FastAPI):
         tg_http = None
 
 
-app = FastAPI(title="CHEV AUTOMATION Booking Bot", version="1.0.0", lifespan=lifespan)
+app = FastAPI(title="CHEV Sales Bot", version="2.0.0", lifespan=lifespan)
 
 def verify_webapp_init_data(init_data: str) -> dict:
     if not BOT_TOKEN or not init_data:
@@ -1717,6 +1932,171 @@ $('name').addEventListener('input',updateNext);boot();
 </script></body></html>"""
 
 
+
+
+DEALS_APP_HTML = Path(__file__).with_name("deals.html").read_text(encoding="utf-8")
+
+
+@app.get("/deals", response_class=HTMLResponse)
+async def chev_deals_app():
+    return HTMLResponse(DEALS_APP_HTML)
+
+
+def _chev_verified_user(init_data: str) -> int:
+    user = verify_webapp_init_data(init_data)
+    return int(user["id"])
+
+
+@app.get("/api/chev/overview")
+async def chev_overview(request: Request):
+    user_id = _chev_verified_user(request.query_params.get("init_data", ""))
+    profiles = await db_get(
+        "creator_profiles",
+        {"select": "telegram_user_id,display_name,telegram_username,niche,currency,created_at", "telegram_user_id": f"eq.{user_id}", "limit": "1"},
+    )
+    if not profiles:
+        raise HTTPException(status_code=404, detail="Профиль CHEV не найден. Вернись в бот и пройди регистрацию.")
+    products = await db_get(
+        "creator_products",
+        {"select": "id,name,price,is_active,created_at", "telegram_user_id": f"eq.{user_id}", "is_active": "eq.true", "order": "created_at.desc"},
+    )
+    deals = await db_get(
+        "creator_deals",
+        {"select": "id,customer_name,product_id,product_name,amount_agreed,status,source,lost_reason,created_at,updated_at", "telegram_user_id": f"eq.{user_id}", "order": "created_at.desc", "limit": "200"},
+    )
+    payments = await db_get(
+        "creator_payments",
+        {"select": "deal_id,amount", "telegram_user_id": f"eq.{user_id}", "limit": "1000"},
+    )
+    paid_by_deal = {}
+    for payment in payments:
+        deal_id = payment["deal_id"]
+        paid_by_deal[deal_id] = paid_by_deal.get(deal_id, 0) + float(payment["amount"])
+    for deal in deals:
+        deal["paid_total"] = round(paid_by_deal.get(deal["id"], 0), 2)
+    return {"profile": profiles[0], "products": products, "deals": deals}
+
+
+@app.post("/api/chev/products")
+async def chev_create_product(request: Request):
+    body = await request.json()
+    user_id = _chev_verified_user(body.get("init_data", ""))
+    profile = await get_creator_profile(user_id)
+    if not profile:
+        raise HTTPException(status_code=404, detail="Сначала создай профиль CHEV в Telegram.")
+    name = str(body.get("name", "")).strip()
+    if not 2 <= len(name) <= 100:
+        raise HTTPException(status_code=400, detail="Название продукта должно быть от 2 до 100 символов.")
+    try:
+        price = parse_rub_amount(body.get("price")) if body.get("price") not in (None, "") else None
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    return await db_post(
+        "creator_products",
+        {"telegram_user_id": user_id, "name": name, "price": price, "is_active": True},
+    )
+
+
+@app.post("/api/chev/deals")
+async def chev_create_deal(request: Request):
+    body = await request.json()
+    user_id = _chev_verified_user(body.get("init_data", ""))
+    if not await get_creator_profile(user_id):
+        raise HTTPException(status_code=404, detail="Сначала создай профиль CHEV в Telegram.")
+    customer_name = str(body.get("customer_name", "")).strip()
+    if not 1 <= len(customer_name) <= 100:
+        raise HTTPException(status_code=400, detail="Имя клиента должно быть от 1 до 100 символов.")
+    status = str(body.get("status", "new"))
+    if status not in {"new", "negotiation", "won", "lost"}:
+        raise HTTPException(status_code=400, detail="Неизвестный статус клиента.")
+    product_id = body.get("product_id")
+    product_name = ""
+    product_price = None
+    if product_id:
+        products = await db_get(
+            "creator_products",
+            {"select": "id,name,price", "id": f"eq.{product_id}", "telegram_user_id": f"eq.{user_id}", "is_active": "eq.true", "limit": "1"},
+        )
+        if not products:
+            raise HTTPException(status_code=404, detail="Продукт не найден.")
+        product_name = products[0]["name"]
+        product_price = products[0].get("price")
+    raw_amount = body.get("amount_agreed")
+    try:
+        amount = parse_rub_amount(raw_amount) if raw_amount not in (None, "") else product_price
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    payload = {
+        "telegram_user_id": user_id,
+        "customer_name": customer_name,
+        "product_id": product_id,
+        "product_name": product_name or str(body.get("product_name", ""))[:100],
+        "amount_agreed": amount,
+        "status": status,
+        "source": str(body.get("source", "")).strip()[:80] or None,
+    }
+    return await db_post("creator_deals", payload)
+
+
+@app.patch("/api/chev/deals/{deal_id}")
+async def chev_update_deal(deal_id: str, request: Request):
+    body = await request.json()
+    user_id = _chev_verified_user(body.get("init_data", ""))
+    payload = {}
+    if "status" in body:
+        status = str(body["status"])
+        if status not in {"new", "negotiation", "won", "lost"}:
+            raise HTTPException(status_code=400, detail="Неизвестный статус клиента.")
+        payload["status"] = status
+    if "amount_agreed" in body:
+        try:
+            payload["amount_agreed"] = parse_rub_amount(body["amount_agreed"])
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+    if "lost_reason" in body:
+        payload["lost_reason"] = str(body["lost_reason"]).strip()[:120] or None
+    if not payload:
+        raise HTTPException(status_code=400, detail="Нет изменений для сохранения.")
+    payload["updated_at"] = datetime.utcnow().isoformat() + "Z"
+    result = await db_patch(
+        "creator_deals",
+        {"id": f"eq.{deal_id}", "telegram_user_id": f"eq.{user_id}"},
+        payload,
+    )
+    if not result:
+        raise HTTPException(status_code=404, detail="Клиент не найден.")
+    return {"ok": True}
+
+
+@app.post("/api/chev/deals/{deal_id}/payments")
+async def chev_add_payment(deal_id: str, request: Request):
+    body = await request.json()
+    user_id = _chev_verified_user(body.get("init_data", ""))
+    try:
+        amount = parse_rub_amount(body.get("amount"), allow_zero=False)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    if amount is None:
+        raise HTTPException(status_code=400, detail="Укажи сумму оплаты.")
+    deals = await db_get(
+        "creator_deals",
+        {"select": "id,status", "id": f"eq.{deal_id}", "telegram_user_id": f"eq.{user_id}", "limit": "1"},
+    )
+    if not deals:
+        raise HTTPException(status_code=404, detail="Клиент не найден.")
+    created = await db_post(
+        "creator_payments",
+        {"telegram_user_id": user_id, "deal_id": deal_id, "amount": amount},
+    )
+    if deals[0]["status"] != "won":
+        await db_patch(
+            "creator_deals",
+            {"id": f"eq.{deal_id}", "telegram_user_id": f"eq.{user_id}"},
+            {"status": "won", "updated_at": datetime.utcnow().isoformat() + "Z"},
+        )
+    return created
+
+
 async def miniapp_business(slug: str):
     business = await get_business_by_slug(slug)
     if not business:
@@ -1869,7 +2249,7 @@ async def miniapp_slots_internal(business: dict, service: dict, day: date) -> li
 
 @app.get("/")
 async def root():
-    return {"service": "CHEV AUTOMATION Booking Bot", "status": "ok"}
+    return {"service": "CHEV Sales Bot", "status": "ok"}
 
 
 @app.get("/healthz")

@@ -1063,7 +1063,8 @@ async def create_business_from_session(chat_id: int, user_id: int, data: dict):
         "days_ahead": 21,
         "currency": data.get("currency", "EUR"),
         "greeting_photo_file_id": data.get("greeting_photo_file_id"),
-        "greeting_text": "Здравствуйте! Это онлайн-запись в {business_name}.",
+        "greeting_text": data.get("greeting_text") or "Здравствуйте! Это онлайн-запись в {business_name}.",
+        "owner_username": data.get("owner_username"),
         "owner_connect_token": owner_token,
         "created_by_telegram_id": user_id,
         "is_active": True,
@@ -1080,108 +1081,122 @@ async def create_business_from_session(chat_id: int, user_id: int, data: dict):
         await db_delete("businesses", {"id": f"eq.{business['id']}"})
         raise
 
-    base = f"https://t.me/{bot_username}"
-    booking_url = f"{base}?start=b_{slug}"
-    owner_url = f"{base}?start=o_{owner_token}"
+    owner_url = f"https://t.me/{bot_username}?start=o_{owner_token}"
     days = ", ".join(["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"][i] for i in data["open_days"])
     service_lines = [
         f"• {esc(item['name'])} — {item['duration_minutes']} мин"
         + (f", {esc(format_price(item.get('price'), data.get('currency', 'EUR')))}" if item.get("price") else "")
         for item in data["services"]
     ]
+    owner_text = f"@{esc(data['owner_username'])}" if data.get("owner_username") else "подключится по ссылке активации"
     await send_message(
         chat_id,
-        f"✅ <b>Профиль бизнеса создан!</b>\n\n"
-        f"<b>{esc(data['business_name'])}</b>\n"
-        f"Рабочее время: {esc(data['open_time'])}–{esc(data['close_time'])}\n"
-        f"Дни: {esc(days)}\n"
-        f"Часовой пояс: <code>{esc(data['timezone'])}</code>\n\n"
-        f"<b>Услуги:</b>\n" + "\n".join(service_lines) + "\n\n"
-        f"<b>Ссылка для клиентов:</b>\n{booking_url}\n\n"
-        f"<b>Ссылка владельца для подключения уведомлений:</b>\n{owner_url}\n\n"
-        "Отправьте владельцу вторую ссылку, чтобы он подключил уведомления. Первую ссылку разместите в профиле или отправляйте клиентам.",
+        f"✅ <b>Проект создан: {esc(data['business_name'])}</b>\n\n"
+        f"Услуги:\n" + "\n".join(service_lines) + "\n"
+        f"График: {esc(days)}, {esc(data['open_time'])}–{esc(data['close_time'])}\n"
+        f"Часовой пояс: <code>{esc(data['timezone'])}</code>\n"
+        f"Получатель заявок: <b>{owner_text}</b>\n\n"
+        f"<b>Единственная ссылка для блогера:</b>\n{owner_url}\n\n"
+        "Отправь её блогеру. Он откроет ссылку, подключит свой Telegram и сразу получит персональную ссылку для клиентов. "
+        "Уведомления о заявках будут приходить в его аккаунт.",
     )
 
 
 async def start_admin_wizard(chat_id: int, user_id: int):
-    await save_session(user_id, chat_id, "admin_profile", {})
+    await save_session(user_id, chat_id, "admin_profile", {"raw_description": ""})
     await send_message(
         chat_id,
-        "Создаём профиль бизнеса. Просто опиши его одним сообщением, как написал бы человеку — строгий шаблон не нужен.\n\n"
-        "<b>Например:</b>\n"
-        "<i>Мой бизнес называется Аврора. Услуги у меня: массаж на 60 минут, потом массаж на 2 часа. "
-        "Валюта в рублях, работаю с 9 до 8 часов вечера, дни — вся неделя.</i>\n\n"
-        "Я попробую определить название, услуги и их длительность, валюту, график и рабочие дни, "
-        "а затем покажу тебе распознанные данные перед созданием профиля. Если цену не укажешь, стоимость услуги просто не будет отображаться. "
-        "но это необязательно.\n\n"
-        "Если не указать дни — поставлю Пн–Пт; часовой пояс по умолчанию Europe/Amsterdam; "
-        "валюта по умолчанию EUR. После проверки можно прислать фото приветствия или отправить /skip.\n"
-        "Отмена: /cancel",
+        "Пришли одним сообщением текст блогера или перешли его сообщение. Можно приложить фото.\n\n"
+        "Я сам извлеку название, услуги, цены, длительность, расписание, часовой пояс и @username для заявок. "
+        "Если чего-то не хватает — задам уточняющий вопрос.\n\nОтмена: /cancel",
     )
 
 
 async def handle_admin_step(message: dict, session: dict):
     chat_id = message["chat"]["id"]
     user_id = message["from"]["id"]
-    text = (message.get("text") or "").strip()
+    text = (message.get("text") or message.get("caption") or "").strip()
     state = session["state"]
     data = dict(session.get("data") or {})
 
     if state == "admin_profile":
-        try:
-            parsed = parse_business_message(text)
-        except ValueError as exc:
-            await send_message(
-                chat_id,
-                f"Не удалось разобрать сообщение: {esc(str(exc))}\n\n"
-                "Попробуй описать это обычными словами, например:\n"
-                "<i>Мой бизнес называется Аврора. Услуги — массаж на 60 минут и массаж на 2 часа. "
-                "Работаю с 9 утра до 8 вечера, валюта в рублях, работаю всю неделю.</i>\n\n"
-                "Можно также указать данные по строкам, как раньше. Цены и часовой пояс необязательны.",
-            )
+        if text.lower() == "/edit":
+            await save_session(user_id, chat_id, "admin_profile", {"raw_description": ""})
+            await send_message(chat_id, "Хорошо, пришли исходное описание блогера заново.")
             return
+        photos = message.get("photo") or []
+        if photos:
+            data["greeting_photo_file_id"] = photos[-1]["file_id"]
+        previous = data.get("raw_description", "")
+        combined = (previous + "\n" + text).strip() if previous else text
+        if not combined:
+            await send_message(chat_id, "Пришли текст блогера или перешли его сообщение.")
+            return
+        data["raw_description"] = combined
+        try:
+            parsed = await parse_business_with_ai(combined)
+        except RuntimeError as exc:
+            if str(exc) == "AI_NOT_CONFIGURED":
+                await send_message(chat_id, "ИИ ещё не подключён. Добавь OPENAI_API_KEY в переменные Render, затем повтори /create.")
+            else:
+                await send_message(chat_id, "Не удалось получить ответ от ИИ. Попробуй ещё раз или отправь /cancel.")
+            return
+        except Exception:
+            log.exception("AI business parsing failed")
+            await send_message(chat_id, "Не получилось разобрать текст через ИИ. Попробуй отправить его ещё раз.")
+            return
+
+        if parsed["missing_fields"]:
+            await save_session(user_id, chat_id, "admin_profile", data)
+            question = parsed.get("clarification") or ("Уточни, пожалуйста: " + ", ".join(parsed["missing_fields"]) + ".")
+            await send_message(chat_id, f"Нужно уточнить пару деталей.\n\n{esc(question)}\n\nПросто ответь следующим сообщением.")
+            return
+
         data.update(parsed)
-        await save_session(user_id, chat_id, "admin_photo", data)
         days_text = ", ".join(["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"][i] for i in data["open_days"])
         services_text = "\n".join(
             f"• {esc(item['name'])} — {item['duration_minutes']} мин"
             + (f", {esc(format_price(item.get('price'), data['currency']))}" if item.get("price") else "")
             for item in data["services"]
         )
-        await send_message(
-            chat_id,
-            f"✅ <b>Данные распознаны:</b>\n\n"
+        owner_text = f"@{esc(data['owner_username'])}" if data.get("owner_username") else "подключится по ссылке активации"
+        summary = (
+            f"✅ <b>ИИ распознал проект:</b>\n\n"
             f"Название: <b>{esc(data['business_name'])}</b>\n"
-            f"Валюта: <b>{esc(data['currency'])} ({esc(CURRENCY_SYMBOLS.get(data['currency'], data['currency']))})</b>\n"
-            f"Время: {esc(data['open_time'])}–{esc(data['close_time'])}\n"
-            f"Дни: {esc(days_text)}\n"
+            f"Услуги:\n{services_text}\n"
+            f"График: {esc(days_text)}, {esc(data['open_time'])}–{esc(data['close_time'])}\n"
+            f"Валюта: {esc(data['currency'])}\n"
             f"Часовой пояс: <code>{esc(data['timezone'])}</code>\n"
-            f"Интервал: {data['slot_interval_minutes']} мин\n\n"
-            f"<b>Услуги:</b>\n{services_text}\n\n"
-            "Теперь отправь фото, которое увидят клиенты при открытии ссылки записи. "
-            "Оно будет показано над приветствием. Если фото не нужно, отправь /skip.",
+            f"Куда направлять заявки: <b>{owner_text}</b>\n\n"
         )
+        if data.get("greeting_photo_file_id"):
+            await send_message(chat_id, summary + "Фото приветствия получено. Создаю проект…")
+            await create_business_from_session(chat_id, user_id, data)
+            await clear_session(user_id)
+            return
+        await save_session(user_id, chat_id, "admin_photo", data)
+        await send_message(chat_id, summary + "Теперь пришли фото для приветствия или /skip. Если нужно изменить описание, отправь /edit.")
         return
 
     if state == "admin_photo":
         if text.lower() == "/edit":
-            await save_session(user_id, chat_id, "admin_profile", {})
-            await send_message(chat_id, "Хорошо, пришли описание бизнеса заново одним сообщением. Можно писать своими словами.")
+            await save_session(user_id, chat_id, "admin_profile", {"raw_description": ""})
+            await send_message(chat_id, "Хорошо, перешли текст блогера заново.")
             return
         photos = message.get("photo") or []
         if photos:
             data["greeting_photo_file_id"] = photos[-1]["file_id"]
-            await send_message(chat_id, "Фото получено. Создаю профиль и ссылки…")
+            await send_message(chat_id, "Фото получено. Создаю проект и ссылку для блогера…")
             await create_business_from_session(chat_id, user_id, data)
             await clear_session(user_id)
             return
         if text.lower() == "/skip":
             data["greeting_photo_file_id"] = None
-            await send_message(chat_id, "Хорошо, создаю профиль без фото…")
+            await send_message(chat_id, "Создаю проект без фото…")
             await create_business_from_session(chat_id, user_id, data)
             await clear_session(user_id)
             return
-        await send_message(chat_id, "Пришли обычное фото или /skip, чтобы продолжить без фото.")
+        await send_message(chat_id, "Пришли фото приветствия или /skip.")
         return
 
     if state == "admin_set_photo":
@@ -1272,7 +1287,7 @@ async def handle_message(message: dict):
         await send_message(chat_id, "Пожалуйста, используйте бота в личном чате.")
         return
 
-    text = (message.get("text") or "").strip()
+    text = (message.get("text") or message.get("caption") or "").strip()
     command, args = command_parts(text)
 
     if command == "/myid":
@@ -1299,7 +1314,7 @@ async def handle_message(message: dict):
         if payload.startswith("b_"):
             await start_booking(chat_id, user_id, payload[2:])
         elif payload.startswith("o_"):
-            await connect_owner(chat_id, user_id, payload[2:])
+            await connect_owner(chat_id, user_id, payload[2:], sender.get("username"))
         else:
             await send_message(
                 chat_id,

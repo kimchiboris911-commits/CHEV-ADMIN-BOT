@@ -96,7 +96,7 @@ textarea.field{padding:12px;min-height:75px;resize:vertical}
  <section class="view active" id="view-home">
   <div class="section-head"><h2>Показатели</h2><span class="muted">за всё время</span></div>
   <div class="grid">
-   <div class="stat"><div class="stat-label">Новые заявки</div><div class="stat-value" id="stat-new">—</div><div class="stat-foot">Всего потенциальных клиентов</div></div>
+   <div class="stat"><div class="stat-label">Всего заявок</div><div class="stat-value" id="stat-new">—</div><div class="stat-foot">Всего потенциальных клиентов</div></div>
    <div class="stat accent"><div class="stat-label">Купили</div><div class="stat-value" id="stat-won">—</div><div class="stat-foot" id="stat-conversion">Конверсия —</div></div>
    <div class="stat"><div class="stat-label">Переговоры</div><div class="stat-value" id="stat-neg">—</div><div class="stat-foot">Ещё думают или выбирают</div></div>
    <div class="stat"><div class="stat-label">Отказались</div><div class="stat-value" id="stat-lost">—</div><div class="stat-foot">Не стали покупать</div></div>
@@ -175,7 +175,7 @@ function statusLabel(s){return({new:'Новая заявка',negotiation:'Пе�
 function statusPill(s){return '<span class="pill '+esc(s)+'">'+statusLabel(s)+'</span>'}
 function dealCard(d){const paid=Number(d.paid_total||0),amount=d.amount_agreed==null?'Сумма не указана':money(d.amount_agreed);return '<article class="deal"><div class="deal-top"><div style="min-width:0"><div class="deal-name">'+esc(d.customer_name)+'</div><div class="deal-product">'+esc(d.product_name||'Продукт не выбран')+(d.source?' · '+esc(d.source):'')+'</div></div><div class="deal-amount">'+amount+'</div></div><div class="deal-bottom"><div>'+statusPill(d.status)+(paid>0?'<div class="muted" style="margin-top:6px">Оплачено: '+money(paid)+'</div>':'')+'</div><div class="deal-controls"><select aria-label="Статус" class="field" style="width:auto;min-height:36px;padding:0 8px;font-size:10px" onchange="changeStatus(\''+d.id+'\',this.value)"><option value="new" '+(d.status==='new'?'selected':'')+'>Новая</option><option value="negotiation" '+(d.status==='negotiation'?'selected':'')+'>Переговоры</option><option value="won" '+(d.status==='won'?'selected':'')+'>Купил</option><option value="lost" '+(d.status==='lost'?'selected':'')+'>Отказ</option></select><button class="action secondary small" onclick="openPayment(\''+d.id+'\')">＋ Оплата</button></div></div></article>'}
 function render(){
- if(state.profile)$('welcome').textContent='Привет, '+state.profile.display_name+' 👋';
+ if(state.profile)$('welcome').textContent='Привет, '+state.profile.display_name+' · '+state.profile.niche;
  const deals=state.deals,counts={new:0,won:0,negotiation:0,lost:0};let agreed=0,paid=0;
  deals.forEach(d=>{counts[d.status]=(counts[d.status]||0)+1;paid+=Number(d.paid_total||0);if(d.status==='won')agreed+=Number(d.amount_agreed||0)});
  $('stat-new').textContent=deals.length;$('stat-won').textContent=counts.won;$('stat-neg').textContent=counts.negotiation;$('stat-lost').textContent=counts.lost;$('stat-conversion').textContent='Конверсия '+(deals.length?Math.round(counts.won/deals.length*100):0)+'%';

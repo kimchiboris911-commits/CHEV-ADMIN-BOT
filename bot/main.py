@@ -1390,6 +1390,8 @@ async def lifespan(_: FastAPI):
         tg_http = None
 
 
+app = FastAPI(title="CHEV AUTOMATION Booking Bot", version="1.0.0", lifespan=lifespan)
+
 def verify_webapp_init_data(init_data: str) -> dict:
     if not BOT_TOKEN or not init_data:
         raise HTTPException(status_code=401, detail="Откройте запись через Telegram.")
@@ -1596,7 +1598,6 @@ async def miniapp_slots_internal(business: dict, service: dict, day: date) -> li
 
 
 
-app = FastAPI(title="CHEV AUTOMATION Booking Bot", version="1.0.0", lifespan=lifespan)
 
 
 @app.get("/")

@@ -152,6 +152,8 @@ grant usage on schema public to anon;
   owner_chat_id bigint,
   owner_connect_token text unique,
   owner_connected_at timestamptz,
+  owner_username text,
+  owner_connected_username text,
   created_by_telegram_id bigint not null,
   is_active boolean not null default true,
   created_at timestamptz not null default now(),

@@ -1649,7 +1649,7 @@ function dateFromParts(y,m,d){return y+'-'+String(m).padStart(2,'0')+'-'+String(
 function populateWheel(id,items,selected,formatter,onPick){
  const el=$(id);el.innerHTML='';
  items.forEach(item=>{const b=document.createElement('div');b.className='wheel-option'+(item.value===selected?' selected':'');b.dataset.value=item.value;b.textContent=formatter(item);b.onclick=()=>{onPick(item.value);};el.append(b);});
- const active=el.querySelector('.selected');if(active)el.scrollTop=active.offsetTop-el.offsetTop-(el.clientHeight-active.clientHeight)/2;
+ const active=el.querySelector('.selected');if(active)el.scrollTop=active.offsetTop-(el.clientHeight-active.offsetHeight)/2;
  el.onscroll=()=>{if(wheelBusy)return;clearTimeout(el._timer);el._timer=setTimeout(()=>{const center=el.getBoundingClientRect().top+el.clientHeight/2;let best=null,dist=Infinity;el.querySelectorAll('.wheel-option').forEach(x=>{const r=x.getBoundingClientRect(),d=Math.abs(r.top+r.height/2-center);if(d<dist){dist=d;best=x;}});if(best&&best.dataset.value!==String(selected))onPick(best.dataset.value,false);},90);};
 }
 function syncWheelSelection(id,value){$(id).querySelectorAll('.wheel-option').forEach(x=>x.classList.toggle('selected',x.dataset.value===String(value)));}

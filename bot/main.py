@@ -441,6 +441,7 @@ def _parse_service_lines(lines: list[str]) -> list[dict]:
                             price_match = re.search(r"(?:за\s*)?([\d][\d\s.,]*(?:\s*[A-Za-zА-Яа-я₽$€£₸₴₺¥₾֏₹]+)?)$", tail)
                             price = price_match.group(1).strip() if price_match else ""
 
+            name = re.sub(r"\s+на$", "", name, flags=re.IGNORECASE)
             name = _display_name(name)
             if not name or duration is None:
                 continue
@@ -471,7 +472,7 @@ def _freeform_services(raw: str) -> list[dict]:
     stop = re.search(
         r"\b(?:валюта|рубл\w*|доллар\w*|евро|работаю|график|дни\b|рабочие\s+дни|"
         r"часовой\s+пояс|таймзона|интервал|открываюсь|принимаю\s+с|время\s+работы|"
-        r"время\s*:)\b",
+        r"время\s*:)",
         block,
     )
     if stop:

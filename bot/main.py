@@ -852,8 +852,8 @@ async def connect_owner(chat_id: int, user_id: int, token: str, username: str | 
     booking_url = f"https://t.me/{bot_username}?start=b_{business['slug']}"
     await send_message(
         chat_id,
-        f"Готово! Уведомления о новых заявках для <b>{esc(business['name'])}</b> будут приходить сюда.\\n\\n"
-        f"<b>Ваша ссылка для клиентов:</b>\\n{booking_url}\\n\\n"
+        f"Готово! Уведомления о новых заявках для <b>{esc(business['name'])}</b> будут приходить сюда.\n\n"
+        f"<b>Ваша ссылка для клиентов:</b>\n{booking_url}\n\n"
         "Разместите её в описании канала. Ближайшие записи доступны командой /bookings.",
         remove_keyboard(),
     )

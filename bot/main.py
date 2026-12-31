@@ -298,76 +298,194 @@ def parse_services(raw: str) -> list[dict]:
 
 
 def _display_name(value: str) -> str:
-    value = re.sub(r"\s+", " ", value).strip(" \t\r\n.,;:—-")
+    value = re.sub(r"\s+", " ", (value or "")).strip(" \t\r\n.,;:—-")
     corrections = {"масаж": "массаж"}
     value = corrections.get(value.lower(), value)
     return value[:1].upper() + value[1:] if value else value
 
 
-def _freeform_services(raw: str) -> list[dict]:
-    normalized = raw.lower().replace("ё", "е")
-    start = re.search(
-        r"\bуслуг[аи]\b(?:\s+(?:у\s+меня|у\s+нас|такие|следующие))?\s*[:—,-]?\s*",
-        normalized,
+def parse_hours(raw_range: str) -> tuple[str, str]:
+    match = re.fullmatch(
+        r"\s*(\d{1,2})(?::(\d{2}))?\s*[-–—]\s*(\d{1,2})(?::(\d{2}))?\s*",
+        str(raw_range or ""),
     )
-    if not start:
-        raise ValueError("Не нашёл список услуг. Напиши, например: «услуги — массаж на 60 минут, потом массаж на 2 часа».")
+    if not match:
+        raise ValueError("Не распознал рабочее время. Пример: 10:00-19:00.")
+    sh, sm, eh, em = match.groups()
+    start_hour, start_minute = int(sh), int(sm or 0)
+    end_hour, end_minute = int(eh), int(em or 0)
+    if start_hour > 23 or end_hour > 23 or start_minute > 59 or end_minute > 59:
+        raise ValueError("Время должно быть в формате 00:00–23:59.")
+    start_total = start_hour * 60 + start_minute
+    end_total = end_hour * 60 + end_minute
+    if end_total <= start_total:
+        raise ValueError("Время окончания должно быть позже времени начала в пределах одного дня.")
+    return f"{start_hour:02d}:{start_minute:02d}", f"{end_hour:02d}:{end_minute:02d}"
 
-    block = normalized[start.end():]
-    stop = re.search(
-        r"\b(?:валюта|рубл\w*|доллар\w*|евро|работаю|график|дни\b|часовой\s+пояс|таймзона|интервал|"
-        r"открываюсь|принимаю\s+с|время\s+работы)\b",
-        block,
-    )
-    if stop:
-        block = block[:stop.start()]
 
-    block = re.sub(r"^(?:у\s+меня|у\s+нас|есть|такие|следующие)\s+", "", block.strip())
-    chunks = re.split(
-        r"\s+(?:потом|затем|далее|после\s+этого|и\s+еще|и\s+ещё|а\s+также|также)\s+|[,;]\s*",
-        block,
+def parse_days(raw: str) -> list[int]:
+    value = (raw or "").lower().replace("ё", "е").strip()
+    if re.search(r"\b(?:вся\s+недел\w*|всю\s+недел\w*|кажд\w*\s+день|ежедневно|все\s+дни|7\s*/\s*7)\b", value):
+        return [0, 1, 2, 3, 4, 5, 6]
+    if re.search(r"\b(?:будни|по\s+будням|рабочие\s+дни)\b", value):
+        return [0, 1, 2, 3, 4]
+
+    day_aliases = [
+        (r"понедельник\w*|пн", 0),
+        (r"вторник\w*|вт", 1),
+        (r"сред\w*|ср", 2),
+        (r"четверг\w*|чт", 3),
+        (r"пятниц\w*|пт", 4),
+        (r"суббот\w*|сб", 5),
+        (r"воскресень\w*|вс", 6),
+    ]
+    token_pattern = r"понедельник\w*|пн|вторник\w*|вт|сред\w*|ср|четверг\w*|чт|пятниц\w*|пт|суббот\w*|сб|воскресень\w*|вс"
+    day_number = {}
+    for pattern, number in day_aliases:
+        day_number[number] = pattern
+
+    range_pattern = re.compile(
+        rf"(?P<first>{token_pattern})\s*[-–—]\s*(?P<last>{token_pattern})",
+        re.IGNORECASE,
     )
+    matches = list(range_pattern.finditer(value))
+
+    def resolve(token: str) -> int | None:
+        token = token.lower()
+        for pattern, number in day_aliases:
+            if re.fullmatch(pattern, token):
+                return number
+        return None
+
+    result = set()
+    for match in matches:
+        first = resolve(match.group("first"))
+        last = resolve(match.group("last"))
+        if first is None or last is None:
+            continue
+        day = first
+        for _ in range(7):
+            result.add(day)
+            if day == last:
+                break
+            day = (day + 1) % 7
+
+    if not matches:
+        for token in re.findall(token_pattern, value, flags=re.IGNORECASE):
+            day = resolve(token)
+            if day is not None:
+                result.add(day)
+
+    if not result:
+        raise ValueError("Не понял рабочие дни. Укажи, например, пн-пт или пн, ср, пт.")
+    return sorted(result)
+
+
+def _duration_minutes(value: str, allow_bare_number: bool = False) -> int | None:
+    text = (value or "").strip().lower().replace("ё", "е")
+    match = re.search(r"(?<!\d)(\d{1,3})\s*(мин(?:ут\w*)?\.?|час\w*)?", text)
+    if not match:
+        return None
+    number = int(match.group(1))
+    unit = (match.group(2) or "").lower()
+    if not unit and not allow_bare_number:
+        return None
+    duration = number * 60 if unit.startswith("час") else number
+    return duration if 5 <= duration <= 480 else None
+
+
+def _parse_service_lines(lines: list[str]) -> list[dict]:
     services = []
-    for chunk in chunks:
-        chunk = chunk.strip(" \t\r\n.,;:—-")
-        if not chunk:
+    for original in lines:
+        line = re.sub(r"^[•*\\-–—\s]+", "", (original or "")).strip()
+        if not line:
             continue
-        duration_match = re.search(
-            r"(?:\bна\s+)?(?P<number>\d{1,3})\s*(?P<unit>мин(?:ут\w*)?\.?|час\w*)?\s*$",
-            chunk,
-            re.IGNORECASE,
-        )
-        if not duration_match:
-            continue
-        number = int(duration_match.group("number"))
-        unit = (duration_match.group("unit") or "").lower()
-        duration = number * 60 if unit.startswith("час") else number
-        name = chunk[:duration_match.start()].strip(" \t\r\n.,;:—-")
-        name = re.sub(r"^(?:у\s+меня|у\s+нас|я\s+делаю|мы\s+делаем|делаю|делаем|оказываю|предлагаю)\s+", "", name)
-        name = re.sub(r"\bмасаж\b", "массаж", name, flags=re.IGNORECASE)
-        name = _display_name(name)
-        if not name or not 5 <= duration <= 480:
-            continue
-        services.append({
-            "name": name[:100],
-            "duration_minutes": duration,
-            "price": "",
-            "is_active": True,
-            "sort_order": len(services),
-        })
+
+        chunks = [line]
+        if "|" not in line:
+            chunks = re.split(r"\s*(?:;|,|\bпотом\b|\bзатем\b|\bдалее\b|\bи\s+ещ[её])\s*", line, flags=re.IGNORECASE)
+
+        for chunk in chunks:
+            chunk = chunk.strip(" \t\r\n.,;:—-")
+            if not chunk:
+                continue
+
+            name = ""
+            duration = None
+            price = ""
+
+            if "|" in chunk:
+                parts = [part.strip() for part in chunk.split("|", 2)]
+                if len(parts) < 2:
+                    continue
+                name = parts[0]
+                duration = _duration_minutes(parts[1], allow_bare_number=True)
+                price = parts[2] if len(parts) > 2 else ""
+            else:
+                dash_parts = re.split(r"\s+[—–-]\s+", chunk, maxsplit=2)
+                if len(dash_parts) >= 2 and _duration_minutes(dash_parts[1], allow_bare_number=True):
+                    name = dash_parts[0]
+                    duration = _duration_minutes(dash_parts[1], allow_bare_number=True)
+                    price = dash_parts[2] if len(dash_parts) > 2 else ""
+                else:
+                    duration_match = re.search(
+                        r"(?P<duration>\d{1,3}\s*(?:мин(?:ут\w*)?\.?|час\w*))",
+                        chunk,
+                        flags=re.IGNORECASE,
+                    )
+                    if duration_match:
+                        name = chunk[:duration_match.start()].strip(" \t\r\n.,;:—-")
+                        duration = _duration_minutes(duration_match.group("duration"))
+                        tail = chunk[duration_match.end():].strip(" \t\r\n.,;:—-")
+                        if tail:
+                            price_match = re.search(r"(?:за\s*)?([\d][\d\s.,]*(?:\s*[A-Za-zА-Яа-я₽$€£₸₴₺¥₾֏₹]+)?)$", tail)
+                            price = price_match.group(1).strip() if price_match else ""
+
+            name = _display_name(name)
+            if not name or duration is None:
+                continue
+            services.append({
+                "name": name[:100],
+                "duration_minutes": duration,
+                "price": price[:40],
+                "is_active": True,
+                "sort_order": len(services),
+            })
 
     if not services:
         raise ValueError(
-            "Не получилось распознать услуги и их длительность. "
-            "Напиши, например: «массаж на 60 минут, потом массаж на 2 часа»."
+            "Не нашёл услуги с длительностью. Пример: «Разбор | 30 | 3000 RUB» "
+            "или «массаж на 60 минут, потом массаж на 2 часа»."
         )
     if len(services) > 30:
         raise ValueError("За один раз можно добавить не более 30 услуг.")
     return services
 
 
+def _freeform_services(raw: str) -> list[dict]:
+    normalized = (raw or "").lower().replace("ё", "е")
+    start = re.search(r"\bуслуг[аи]\b(?:\s+(?:у\s+меня|у\s+нас|такие|следующие))?\s*[:—,-]?\s*", normalized)
+    if not start:
+        raise ValueError("Не нашёл список услуг. Добавь блок «Услуги» и укажи длительность каждой услуги.")
+    block = normalized[start.end():]
+    stop = re.search(
+        r"\b(?:валюта|рубл\w*|доллар\w*|евро|работаю|график|дни\b|рабочие\s+дни|"
+        r"часовой\s+пояс|таймзона|интервал|открываюсь|принимаю\s+с|время\s+работы|"
+        r"время\s*:)\b",
+        block,
+    )
+    if stop:
+        block = block[:stop.start()]
+    block = re.sub(r"^(?:у\s+меня|у\s+нас|есть|такие|следующие)\s+", "", block.strip())
+    return _parse_service_lines([block])
+
+
 def _freeform_hours(raw: str) -> tuple[str, str]:
-    normalized = raw.lower().replace("ё", "е")
+    normalized = (raw or "").lower().replace("ё", "е")
+    clock_range = re.search(r"\b(\d{1,2}:\d{2})\s*[-–—]\s*(\d{1,2}:\d{2})\b", normalized)
+    if clock_range:
+        return parse_hours(f"{clock_range.group(1)}-{clock_range.group(2)}")
+
     period = r"(?:утр\w*|вечер\w*|вечар\w*|дн[яе]\w*)"
     match = re.search(
         rf"\bс\s*(?P<sh>\d{{1,2}})(?::(?P<sm>\d{{2}}))?\s*(?P<sp>{period})?\s*"
@@ -375,55 +493,37 @@ def _freeform_hours(raw: str) -> tuple[str, str]:
         rf"(?:час(?:а|ов)?\s*)?(?P<ep>{period})?",
         normalized,
     )
+    if not match:
+        raise ValueError("Не распознал рабочее время. Напиши, например: 10:00-19:00.")
+    start_hour = int(match.group("sh"))
+    start_minute = int(match.group("sm") or 0)
+    end_hour = int(match.group("eh"))
+    end_minute = int(match.group("em") or 0)
+    start_period = match.group("sp") or ""
+    end_period = match.group("ep") or ""
 
-    if match:
-        start_hour = int(match.group("sh"))
-        start_minute = int(match.group("sm") or 0)
-        end_hour = int(match.group("eh"))
-        end_minute = int(match.group("em") or 0)
-        start_period = match.group("sp") or ""
-        end_period = match.group("ep") or ""
+    def apply_period(hour: int, period_text: str) -> int:
+        if period_text.startswith(("вечер", "вечар", "дн")) and hour < 12:
+            return hour + 12
+        if period_text.startswith("утр") and hour == 12:
+            return 0
+        return hour
 
-        def apply_period(hour: int, period_text: str) -> int:
-            if period_text.startswith(("вечер", "вечар", "дн")) and hour < 12:
-                return hour + 12
-            if period_text.startswith("утр") and hour == 12:
-                return 0
-            return hour
-
-        start_hour = apply_period(start_hour, start_period)
-        end_hour = apply_period(end_hour, end_period)
-        if not end_period and end_hour <= start_hour and end_hour < 12:
-            end_hour += 12
-
-        raw_range = f"{start_hour:02d}:{start_minute:02d}-{end_hour:02d}:{end_minute:02d}"
-        return parse_hours(raw_range)
-
-    clock_range = re.search(
-        r"\b(\d{1,2}:\d{2})\s*[-–—]\s*(\d{1,2}:\d{2})\b",
-        normalized,
-    )
-    if clock_range:
-        return parse_hours(f"{clock_range.group(1)}-{clock_range.group(2)}")
-
-    raise ValueError(
-        "Не распознал рабочее время. Напиши, например: «работаю с 9 утра до 8 вечера»."
-    )
+    start_hour = apply_period(start_hour, start_period)
+    end_hour = apply_period(end_hour, end_period)
+    if not end_period and end_hour <= start_hour and end_hour < 12:
+        end_hour += 12
+    return parse_hours(f"{start_hour:02d}:{start_minute:02d}-{end_hour:02d}:{end_minute:02d}")
 
 
 def _freeform_currency(raw: str) -> str:
-    normalized = raw.lower().replace("ё", "е")
+    value = (raw or "").strip()
+    code_match = re.search(r"(?<![A-Z])(RUB|USD|EUR|GBP|KZT|UAH|TRY|AED|PLN|CHF|CAD|AUD|JPY|CNY|BYN|GEL|AMD|UZS|INR)(?![A-Z])", value, re.IGNORECASE)
+    if code_match:
+        return code_match.group(1).upper()
+    normalized = value.lower().replace("ё", "е")
     for phrase, code in sorted(CURRENCY_ALIASES.items(), key=lambda item: len(item[0]), reverse=True):
-        if not phrase:
-            continue
-        if phrase in {"$", "€", "£", "₽", "₸", "₴", "₺", "¥", "₾", "֏", "₹"}:
-            found = phrase in raw
-        else:
-            found = re.search(
-                rf"(?<![a-zа-я0-9]){re.escape(phrase)}(?![a-zа-я0-9])",
-                normalized,
-            ) is not None
-        if found:
+        if phrase and phrase in normalized:
             return code
     return "EUR"
 
@@ -447,37 +547,24 @@ def parse_freeform_business_message(raw: str) -> dict:
             business_name = _display_name(name_match.group(1))
             break
     if not business_name:
-        raise ValueError(
-            "Не понял название бизнеса. Напиши его, например: «мой бизнес называется Аврора»."
-        )
-    if len(business_name) < 2 or len(business_name) > 100:
-        raise ValueError("Название бизнеса должно быть от 2 до 100 символов.")
+        raise ValueError("Не понял название бизнеса. Напиши, например: «Мой бизнес называется Максим РКО».")
 
     services = _freeform_services(normalized)
     opening, closing = _freeform_hours(normalized)
-    currency = _freeform_currency(normalized)
+    currency = _freeform_currency(raw)
 
-    if re.search(
-        r"\b(?:вся\s+недел\w*|всю\s+недел\w*|все\s+дни|кажд\w*\s+день|ежедневно|7\s*/\s*7|пн\s*[-–]\s*вс)\b",
-        normalized,
-    ):
+    if re.search(r"\b(?:вся\s+недел\w*|всю\s+недел\w*|все\s+дни|кажд\w*\s+день|ежедневно|7\s*/\s*7|пн\s*[-–]\s*вс)\b", normalized):
         open_days = [0, 1, 2, 3, 4, 5, 6]
     elif re.search(r"\b(?:будни|по\s+будням|пн\s*[-–]\s*пт)\b", normalized):
         open_days = [0, 1, 2, 3, 4]
     elif re.search(r"\b(?:выходные|сб\s*[-–]\s*вс)\b", normalized):
         open_days = [5, 6]
     else:
-        days_match = re.search(r"\bдни(?:\s+работы)?\s*[:—-]?\s*(.+?)(?=\s+(?:валюта|часовой\s+пояс|интервал)\b|$)", normalized)
-        if days_match:
-            try:
-                open_days = parse_days(days_match.group(1))
-            except ValueError:
-                raise ValueError("Не понял рабочие дни. Напиши «всю неделю», «по будням» или перечисли дни.")
-        else:
-            open_days = [0, 1, 2, 3, 4]
+        days_match = re.search(r"\b(?:дни|рабочие\s+дни)\s*[:—-]?\s*(.+?)(?=\s+(?:валюта|часовой\s+пояс|интервал)\b|$)", normalized)
+        open_days = parse_days(days_match.group(1)) if days_match else [0, 1, 2, 3, 4]
 
     timezone = DEFAULT_TIMEZONE
-    timezone_match = re.search(r"\b([A-Za-z_]+/[A-Za-z_]+)\b", raw)
+    timezone_match = re.search(r"\b([A-Za-z_]+/[A-Za-z_]+)\b", raw or "")
     if timezone_match:
         timezone = timezone_match.group(1)
     elif re.search(r"\bмоскв\w*\b", normalized):
@@ -485,7 +572,7 @@ def parse_freeform_business_message(raw: str) -> dict:
     try:
         ZoneInfo(timezone)
     except (ZoneInfoNotFoundError, ValueError):
-        raise ValueError("Не распознал часовой пояс. Пример: Europe/Moscow или Europe/Amsterdam.")
+        raise ValueError("Не распознал часовой пояс. Пример: Europe/Moscow или Europe/Berlin.")
 
     interval = 30
     interval_match = re.search(r"\b(?:интервал|шаг)\D{0,12}(\d{1,3})\s*(?:мин)?", normalized)
@@ -507,46 +594,94 @@ def parse_freeform_business_message(raw: str) -> dict:
 
 
 def parse_labeled_business_message(raw: str) -> dict:
-    lines = (raw or "").splitlines()
-    converted = []
-    service_prices = []
+    lines = [line.strip() for line in (raw or "").splitlines() if line.strip()]
+    values = {}
+    service_lines = []
     in_services = False
-    for line in lines:
-        stripped = line.strip()
-        if re.match(r"(?i)^услуги\s*[:=]?", stripped):
-            in_services = True
-            converted.append("Услуги:")
-            continue
-        if in_services and stripped:
-            match = re.match(r"^([^|]+?)\s*\|\s*(\d{1,3})\s*\|\s*(.+?)\s*$", stripped)
-            if match:
-                name, duration, price = match.groups()
-                converted.append(f"{name.strip()} на {duration} минут")
-                service_prices.append((name.strip().lower(), price.strip()))
-                continue
-            if re.match(r"(?i)^(дни|валюта|время|рабочее время|часовой пояс|таймзона|интервал)\s*[:=]", stripped):
-                in_services = False
-        converted.append(line)
 
-    parsed = parse_freeform_business_message("\\n".join(converted))
-    for service in parsed["services"]:
-        for name, price in service_prices:
-            if service["name"].strip().lower() == name:
-                service["price"] = price
-                break
-    return parsed
+    service_header = re.compile(r"^услуг[аи]\s*[:=—-]?\s*(.*)$", re.IGNORECASE)
+    field_header = re.compile(
+        r"^(название(?:\s+бизнеса)?|дни(?:\s+работы)?|рабочие\s+дни|время|рабочее\s+время|"
+        r"валюта|часовой\s+пояс|таймзона|интервал|шаг\s+записи|заявки|уведомления)\s*[:=]\s*(.*)$",
+        re.IGNORECASE,
+    )
+
+    for line in lines:
+        service_match = service_header.match(line)
+        if service_match:
+            in_services = True
+            if service_match.group(1).strip():
+                service_lines.append(service_match.group(1).strip())
+            continue
+
+        field_match = field_header.match(line)
+        if field_match:
+            in_services = False
+            values[field_match.group(1).lower()] = field_match.group(2).strip()
+            continue
+
+        if in_services:
+            service_lines.append(line)
+
+    business_name = values.get("название") or values.get("название бизнеса") or ""
+    if not business_name:
+        raise ValueError("Добавь строку «Название: ...».")
+
+    if not service_lines:
+        raise ValueError("Не нашёл список услуг. Добавь строки после «Услуги:», по одной услуге на строку.")
+
+    services = _parse_service_lines(service_lines)
+
+    days_value = values.get("дни") or values.get("дни работы") or values.get("рабочие дни")
+    open_days = parse_days(days_value) if days_value else [0, 1, 2, 3, 4]
+
+    time_value = values.get("время") or values.get("рабочее время")
+    if time_value:
+        time_match = re.search(r"(\d{1,2}:\d{2})\s*[-–—]\s*(\d{1,2}:\d{2})", time_value)
+        if time_match:
+            opening, closing = parse_hours(f"{time_match.group(1)}-{time_match.group(2)}")
+        else:
+            opening, closing = _freeform_hours(time_value)
+    else:
+        opening, closing = _freeform_hours(raw)
+
+    currency_value = values.get("валюта", "")
+    currency = normalize_currency(currency_value) if currency_value else _freeform_currency("\n".join(service_lines) + "\n" + raw)
+
+    timezone = values.get("часовой пояс") or values.get("таймзона") or DEFAULT_TIMEZONE
+    try:
+        ZoneInfo(timezone)
+    except (ZoneInfoNotFoundError, ValueError):
+        raise ValueError("Не распознал часовой пояс. Укажи, например, Europe/Moscow или Europe/Berlin.")
+
+    interval = 30
+    interval_value = values.get("интервал") or values.get("шаг записи")
+    if interval_value:
+        interval_match = re.search(r"\d{1,3}", interval_value)
+        if not interval_match or not 5 <= int(interval_match.group(0)) <= 120:
+            raise ValueError("Интервал записи должен быть от 5 до 120 минут.")
+        interval = int(interval_match.group(0))
+
+    return {
+        "business_name": _display_name(business_name),
+        "services": services,
+        "open_time": opening,
+        "close_time": closing,
+        "open_days": open_days,
+        "timezone": timezone,
+        "currency": currency,
+        "slot_interval_minutes": interval,
+    }
 
 
 def parse_business_message(raw: str) -> dict:
-    labeled_start = re.search(
+    if re.search(
         r"(?im)^\s*(?:название|название бизнеса|услуги|услуга|валюта|время|рабочее время|"
         r"дни|рабочие дни|часовой пояс|таймзона|интервал|шаг записи)\s*[:=]",
         raw or "",
-    )
-    if labeled_start:
+    ):
         return parse_labeled_business_message(raw)
     return parse_freeform_business_message(raw)
-
 
 async def get_business_by_slug(slug: str):
     rows = await db_get(

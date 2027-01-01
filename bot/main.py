@@ -2339,7 +2339,12 @@ async def rko_update_client(client_id: str, request: Request):
             elif new_status == "activated":
                 if not current.get("account_opened_at"):
                     raise HTTPException(status_code=400, detail="Сначала отметь этап «Счёт открыт».")
-                if float(current.get("funded_amount") or 0) < 1100:
+                available_funding = body.get("funded_amount", current.get("funded_amount") or 0)
+                try:
+                    available_funding = parse_rub_amount(available_funding)
+                except ValueError as exc:
+                    raise HTTPException(status_code=400, detail=str(exc))
+                if float(available_funding or 0) < 1100:
                     raise HTTPException(status_code=400, detail="Для активации нужно пополнение счёта минимум на 1 100 ₽.")
                 payload["activated_at"] = datetime.utcnow().isoformat() + "Z"
                 payload["hold_until"] = (datetime.utcnow() + timedelta(days=45)).isoformat() + "Z"
@@ -2360,6 +2365,8 @@ async def rko_update_client(client_id: str, request: Request):
             funded = 0
         if funded < 0:
             raise HTTPException(status_code=400, detail="Пополнение не может быть отрицательным.")
+        if current.get("status") == "activated" and funded < 1100:
+            raise HTTPException(status_code=400, detail="На активированном счёте должно оставаться пополнение не менее 1 100 ₽.")
         payload["funded_amount"] = funded
 
     if "product_type" in body:
@@ -2410,25 +2417,38 @@ async def rko_update_client(client_id: str, request: Request):
     return {"ok": True, "client": result[0]}
 
 
+async def _rko_notes_and_history(client_id: str, member: dict):
+    business_id = member["business_id"]
+    notes = await db_get(
+        "rko_client_notes",
+        {"select": "id,client_id,author_id,kind,body,created_at",
+         "business_id": f"eq.{business_id}", "client_id": f"eq.{client_id}",
+         "order": "created_at.desc", "limit": "200"},
+    )
+    history = await db_get(
+        "rko_status_history",
+        {"select": "id,client_id,changed_by,old_status,new_status,created_at",
+         "business_id": f"eq.{business_id}", "client_id": f"eq.{client_id}",
+         "order": "created_at.desc", "limit": "200"},
+    )
+    authors = await db_get(
+        "rko_team_members",
+        {"select": "telegram_user_id,display_name", "business_id": f"eq.{business_id}", "limit": "100"},
+    )
+    names = {int(a["telegram_user_id"]): a["display_name"] for a in authors}
+    for note in notes:
+        note["author_name"] = names.get(int(note["author_id"]), "Сотрудник")
+    for item in history:
+        item["author_name"] = names.get(int(item["changed_by"]), "Сотрудник")
+    return {"notes": notes, "history": history}
+
+
 @app.get("/api/rko/clients/{client_id}/notes")
 async def rko_get_notes(client_id: str, request: Request):
     user_id = _chev_verified_user(request.query_params.get("init_data", ""))
     member = await _rko_require_member(user_id)
     await _rko_get_client(member, client_id)
-    notes = await db_get(
-        "rko_client_notes",
-        {"select": "id,client_id,author_id,kind,body,created_at",
-         "business_id": f"eq.{member['business_id']}", "client_id": f"eq.{client_id}",
-         "order": "created_at.desc", "limit": "200"},
-    )
-    authors = await db_get(
-        "rko_team_members",
-        {"select": "telegram_user_id,display_name", "business_id": f"eq.{member['business_id']}", "limit": "100"},
-    )
-    names = {int(a["telegram_user_id"]): a["display_name"] for a in authors}
-    for note in notes:
-        note["author_name"] = names.get(int(note["author_id"]), "Сотрудник")
-    return {"notes": notes}
+    return await _rko_notes_and_history(client_id, member)
 
 
 @app.post("/api/rko/clients/{client_id}/notes")
@@ -2447,20 +2467,7 @@ async def rko_add_note(client_id: str, request: Request):
         "business_id": member["business_id"], "client_id": client_id,
         "author_id": user_id, "kind": kind, "body": note_body,
     })
-    notes = await db_get(
-        "rko_client_notes",
-        {"select": "id,client_id,author_id,kind,body,created_at",
-         "business_id": f"eq.{member['business_id']}", "client_id": f"eq.{client_id}",
-         "order": "created_at.desc", "limit": "200"},
-    )
-    authors = await db_get(
-        "rko_team_members",
-        {"select": "telegram_user_id,display_name", "business_id": f"eq.{member['business_id']}", "limit": "100"},
-    )
-    names = {int(a["telegram_user_id"]): a["display_name"] for a in authors}
-    for note in notes:
-        note["author_name"] = names.get(int(note["author_id"]), "Сотрудник")
-    return {"notes": notes}
+    return await _rko_notes_and_history(client_id, member)
 
 
 @app.patch("/api/rko/settings")

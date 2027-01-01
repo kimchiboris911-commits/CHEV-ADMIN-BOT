@@ -1247,40 +1247,45 @@ async def get_creator_profile(user_id: int):
 def creator_app_keyboard():
     if not PUBLIC_BASE_URL:
         return None
-    return inline_keyboard([[{
-        "text": "📊 Открыть CHEV",
-        "web_app": {"url": f"{PUBLIC_BASE_URL.rstrip('/')}/deals"},
-    }]])
+    return inline_keyboard([[
+        {"text": "📊 Открыть CRM РКО", "web_app": {"url": f"{PUBLIC_BASE_URL.rstrip('/')}/rko"}}
+    ]])
+
+
+async def get_rko_member(user_id: int):
+    rows = await db_get(
+        "rko_team_members",
+        {
+            "select": "business_id,telegram_user_id,display_name,telegram_username,role,is_active",
+            "telegram_user_id": f"eq.{user_id}",
+            "is_active": "eq.true",
+            "limit": "1",
+        },
+    )
+    return rows[0] if rows else None
 
 
 async def creator_start(chat_id: int, user_id: int, sender: dict):
-    profile = await get_creator_profile(user_id)
-    if profile:
+    member = await get_rko_member(user_id)
+    if member:
+        role_label = "владелец команды" if member["role"] == "owner" else "сотрудник"
         await send_message(
             chat_id,
-            f"С возвращением, <b>{esc(profile['display_name'])}</b>! 👋\n\n"
-            "Твои заявки, продажи и оплаты собраны в одном месте. "
-            "Открой панель CHEV, чтобы добавить клиента или посмотреть статистику.",
+            f"С возвращением, <b>{esc(member['display_name'])}</b>! 👋\n\n"
+            f"Ты вошёл как {role_label}. Здесь собраны клиенты, этапы РКО, заметки и статистика команды. "
+            "Открой CRM, чтобы продолжить работу.",
             creator_app_keyboard(),
         )
         return
     await send_message(
         chat_id,
-        "🌿 <b>Добро пожаловать в CHEV</b>\n\n"
-        "<b>CHEV — твой личный помощник по продажам из блога.</b>\n\n"
-        "Ты публикуешь контент, люди приходят за уроками, консультациями, курсами или другими продуктами. "
-        "CHEV помогает не терять картину продаж: сколько заявок пришло, кто ещё думает, кто купил и сколько денег реально получено.\n\n"
-        "<b>Всё просто:</b>\n"
-        "• добавляй клиента за 10–15 секунд;\n"
-        "• меняй статус по мере общения;\n"
-        "• учитывай полные и частичные оплаты;\n"
-        "• смотри конверсию и выручку в рублях.\n\n"
-        "CHEV не читает твои переписки и не отправляет сообщения за тебя — ты сам отмечаешь только важные заявки. "
-        "Данные доступны только в твоём профиле.",
-        inline_keyboard([
-            [button("Как это работает", "intro|details")],
-            [button("Создать профиль →", "reg|start")],
-        ]),
+        "🌿 <b>Добро пожаловать в CHEV CRM</b>\n\n"
+        "<b>Это внутренняя CRM команды РКО.</b>\n\n"
+        "Здесь команда ведёт клиентов от первой заявки до активации расчётного счёта, "
+        "фиксирует историю общения и контролирует вознаграждения.\n\n"
+        "Доступ выдаёт владелец команды персональной ссылкой-приглашением. "
+        "Попроси владельца отправить тебе такую ссылку.",
+        inline_keyboard([[button("Как работает CRM", "intro|details")]]),
     )
 
 
@@ -1443,11 +1448,11 @@ async def handle_message(message: dict):
     if command == "/help":
         await send_message(
             chat_id,
-            "CHEV — помощник по продажам блогера.\n\n"
-            "Добавляй заявки от подписчиков, отмечай статусы и фиксируй оплаты. "
-            "В панели видны продажи, конверсия и фактически полученные деньги — всё в рублях.\n\n"
-            "Открыть панель: /start. Отменить текущий шаг: /cancel.\n"
-            "Административные команды старого модуля записи доступны отдельно.",
+            "CHEV CRM — внутренняя система команды РКО.\n\n"
+            "Добавляй клиентов, веди этапы регистрации бизнеса и открытия счёта, "
+            "фиксируй пополнение от 1 100 ₽ и историю общения.\n\n"
+            "Открыть CRM: /start. Отменить текущий шаг: /cancel. "
+            "Доступ к клиентам зависит от роли в команде.",
         )
         return
     if command == "/cancel":
@@ -1456,7 +1461,9 @@ async def handle_message(message: dict):
         return
     if command == "/start":
         payload = args.split()[0] if args else ""
-        if payload.startswith("b_"):
+        if payload.startswith("rko_"):
+            await join_rko_team(chat_id, user_id, payload[4:], sender)
+        elif payload.startswith("b_"):
             await start_booking(chat_id, user_id, payload[2:])
         elif payload.startswith("o_"):
             await connect_owner(chat_id, user_id, payload[2:], sender.get("username"))
@@ -1530,14 +1537,11 @@ async def handle_message(message: dict):
 
     session = await get_session(user_id)
     if session and session["state"].startswith("creator_reg_"):
-        await handle_creator_registration(message, session)
+        await clear_session(user_id)
+        await creator_start(chat_id, user_id, sender)
         return
     if not session:
-        profile = await get_creator_profile(user_id)
-        if profile:
-            await creator_start(chat_id, user_id, sender)
-        else:
-            await send_message(chat_id, "Нажми /start, чтобы узнать о CHEV и создать свой профиль.")
+        await creator_start(chat_id, user_id, sender)
         return
 
     if session["state"].startswith("admin_"):
@@ -1597,17 +1601,17 @@ async def handle_callback(callback: dict):
     if data == "intro|details":
         await send_message(
             chat_id,
-            "🌿 <b>Как работает CHEV</b>\n\n"
-            "<b>1. Добавляешь заявку.</b> Когда человек интересуется твоим продуктом, внеси имя, продукт и сумму. Обычно это занимает 10–15 секунд.\n\n"
-            "<b>2. Обновляешь статус.</b> «Новая заявка», «Переговоры», «Купил» или «Отказался».\n\n"
-            "<b>3. Фиксируешь оплату.</b> Можно записывать частичные платежи: CHEV отдельно покажет сумму продажи и деньги, которые уже пришли.\n\n"
-            "<b>4. Смотришь аналитику.</b> Заявки, покупки, отказы, конверсия и выручка в рублях.\n\n"
-            "CHEV не подключается к твоим личным перепискам — все данные добавляешь только ты.",
-            inline_keyboard([[button("Создать профиль →", "reg|start")]]),
+            "🌿 <b>Как работает CRM РКО</b>\n\n"
+            "<b>1. Добавляем клиента.</b> Указываем контакт, тип бизнеса и ответственного сотрудника.\n\n"
+            "<b>2. Ведём воронку.</b> Новая заявка → связались → интерес → заявка подана → бизнес зарегистрирован → счёт открыт → активирован.\n\n"
+            "<b>3. Фиксируем активацию.</b> Для неё клиент должен пополнить расчётный счёт минимум на 1 100 ₽. После активации начинается холд 45 дней.\n\n"
+            "<b>4. Проверяем вознаграждение.</b> Финальное подтверждение — после месячной проверки, если доля рабочих счетов строго выше 30%.\n\n"
+            "Владелец видит всех клиентов и показатели команды. Сотрудник — только свои карточки и личную статистику. История общения сохраняется заметками.",
+            inline_keyboard([[button("Открыть CRM РКО", "home|open")]]),
         )
         return
     if data == "reg|start":
-        await begin_creator_registration(chat_id, user_id)
+        await creator_start(chat_id, user_id, sender)
         return
     if data == "reg|cancel":
         await clear_session(user_id)
@@ -1755,7 +1759,7 @@ async def lifespan(_: FastAPI):
         tg_http = None
 
 
-app = FastAPI(title="CHEV Sales Bot", version="2.0.0", lifespan=lifespan)
+app = FastAPI(title="CHEV RKO CRM", version="3.0.0", lifespan=lifespan)
 
 def verify_webapp_init_data(init_data: str) -> dict:
     if not BOT_TOKEN or not init_data:
@@ -1935,11 +1939,18 @@ $('name').addEventListener('input',updateNext);boot();
 
 
 DEALS_APP_HTML = Path(__file__).with_name("deals.html").read_text(encoding="utf-8")
+RKO_APP_HTML = Path(__file__).with_name("rko.html").read_text(encoding="utf-8")
 
 
 @app.get("/deals", response_class=HTMLResponse)
 async def chev_deals_app():
-    return HTMLResponse(DEALS_APP_HTML)
+    # Keep old deep links working, but serve the new RKO CRM instead of the legacy sales flow.
+    return HTMLResponse(RKO_APP_HTML)
+
+
+@app.get("/rko", response_class=HTMLResponse)
+async def rko_crm_app():
+    return HTMLResponse(RKO_APP_HTML)
 
 
 def _chev_verified_user(init_data: str) -> int:
@@ -2097,6 +2108,519 @@ async def chev_add_payment(deal_id: str, request: Request):
     return created
 
 
+
+
+# RKO team CRM. Legacy booking and CHEV tables/routes above remain intact.
+RKO_COMMISSIONS = {"ip_npd": 3070, "ip_other": 15360, "ooo": 18442}
+RKO_STATUSES = {
+    "new", "contacted", "interested", "application_submitted",
+    "registered", "account_opened", "activated", "lost", "rejected",
+}
+RKO_CLIENT_FIELDS = (
+    "id,business_id,customer_name,phone,telegram_username,product_type,status,"
+    "commission_amount,commission_status,assigned_to,created_by,source,"
+    "next_contact_at,application_at,account_opened_at,activated_at,funded_amount,"
+    "hold_until,approved_at,declined_at,decline_reason,created_at,updated_at"
+)
+
+
+def _rko_workday_deadline(value: str | None, days: int = 60) -> str | None:
+    if not value:
+        return None
+    try:
+        current = date.fromisoformat(str(value)[:10])
+    except ValueError:
+        return None
+    added = 0
+    while added < days:
+        current += timedelta(days=1)
+        if current.weekday() < 5:
+            added += 1
+    return current.isoformat()
+
+
+async def _rko_require_member(user_id: int):
+    member = await get_rko_member(user_id)
+    if not member:
+        raise HTTPException(status_code=403, detail="Нет доступа к CRM РКО. Попроси владельца прислать приглашение.")
+    return member
+
+
+async def _rko_get_client(member: dict, client_id: str):
+    params = {
+        "select": RKO_CLIENT_FIELDS,
+        "id": f"eq.{client_id}",
+        "business_id": f"eq.{member['business_id']}",
+        "limit": "1",
+    }
+    if member["role"] != "owner":
+        params["assigned_to"] = f"eq.{member['telegram_user_id']}"
+    rows = await db_get("rko_clients", params)
+    if not rows:
+        raise HTTPException(status_code=404, detail="Клиент не найден или у тебя нет доступа.")
+    return rows[0]
+
+
+def _rko_working_amount(status: str, commission_status: str) -> bool:
+    return status not in {"new", "contacted", "lost", "rejected"} and commission_status not in {"approved", "declined"}
+
+
+@app.get("/api/rko/overview")
+async def rko_overview(request: Request):
+    user_id = _chev_verified_user(request.query_params.get("init_data", ""))
+    member = await _rko_require_member(user_id)
+    business_id = member["business_id"]
+
+    settings_rows = await db_get(
+        "rko_settings",
+        {"select": "goal_amount,goal_days,goal_started_at,monthly_working_share,quality_checked_at",
+         "business_id": f"eq.{business_id}", "limit": "1"},
+    )
+    settings = settings_rows[0] if settings_rows else {
+        "goal_amount": 100000, "goal_days": 7, "monthly_working_share": None,
+        "goal_started_at": None, "quality_checked_at": None,
+    }
+
+    client_params = {
+        "select": RKO_CLIENT_FIELDS,
+        "business_id": f"eq.{business_id}",
+        "order": "created_at.desc",
+        "limit": "500",
+    }
+    if member["role"] != "owner":
+        client_params["assigned_to"] = f"eq.{user_id}"
+    clients = await db_get("rko_clients", client_params)
+
+    now_iso = datetime.utcnow().isoformat() + "Z"
+    for client in clients:
+        if (
+            client.get("commission_status") == "hold"
+            and client.get("hold_until")
+            and str(client["hold_until"]) <= now_iso
+            and client.get("status") == "activated"
+        ):
+            await db_patch(
+                "rko_clients",
+                {"id": f"eq.{client['id']}", "business_id": f"eq.{business_id}"},
+                {"commission_status": "monthly_review", "updated_at": now_iso},
+            )
+            client["commission_status"] = "monthly_review"
+            client["updated_at"] = now_iso
+        client["application_deadline"] = _rko_workday_deadline(client.get("application_at"))
+
+    if member["role"] == "owner":
+        team = await db_get(
+            "rko_team_members",
+            {"select": "telegram_user_id,display_name,telegram_username,role,is_active,created_at",
+             "business_id": f"eq.{business_id}", "order": "created_at.asc", "limit": "100"},
+        )
+    else:
+        team = [member]
+
+    members_by_id = {int(m["telegram_user_id"]): m for m in team}
+    stats = {
+        mid: {"clients_count": 0, "activated_count": 0, "earned": 0.0, "expected": 0.0}
+        for mid in members_by_id
+    }
+    totals = {"clients": len(clients), "activated": 0, "hold": 0, "approved": 0, "earned": 0.0, "expected": 0.0}
+    for c in clients:
+        assigned = int(c["assigned_to"])
+        if assigned in stats:
+            stats[assigned]["clients_count"] += 1
+        status = c["status"]
+        commission_status = c["commission_status"]
+        amount = float(c.get("commission_amount") or 0)
+        if status == "activated":
+            totals["activated"] += 1
+            if assigned in stats:
+                stats[assigned]["activated_count"] += 1
+        if commission_status in {"hold", "monthly_review"}:
+            totals["hold"] += 1
+        if commission_status == "approved":
+            totals["approved"] += 1
+            totals["earned"] += amount
+            if assigned in stats:
+                stats[assigned]["earned"] += amount
+        elif _rko_working_amount(status, commission_status):
+            totals["expected"] += amount
+            if assigned in stats:
+                stats[assigned]["expected"] += amount
+
+    for m in team:
+        stat = stats.get(int(m["telegram_user_id"]), {})
+        m.update(stat)
+        m["earned"] = round(float(m.get("earned", 0)), 2)
+        m["expected"] = round(float(m.get("expected", 0)), 2)
+    totals["earned"] = round(totals["earned"], 2)
+    totals["expected"] = round(totals["expected"], 2)
+    return {"member": member, "settings": settings, "clients": clients, "team": team, "totals": totals}
+
+
+@app.post("/api/rko/clients")
+async def rko_create_client(request: Request):
+    body = await request.json()
+    user_id = _chev_verified_user(body.get("init_data", ""))
+    member = await _rko_require_member(user_id)
+    name = str(body.get("customer_name", "")).strip()
+    if not 1 <= len(name) <= 100:
+        raise HTTPException(status_code=400, detail="Имя клиента должно быть от 1 до 100 символов.")
+    product_type = str(body.get("product_type", "ip_npd"))
+    if product_type not in RKO_COMMISSIONS:
+        raise HTTPException(status_code=400, detail="Выбери корректный тип регистрации.")
+
+    assigned_to = user_id
+    if member["role"] == "owner" and body.get("assigned_to") not in (None, ""):
+        try:
+            assigned_to = int(body["assigned_to"])
+        except (ValueError, TypeError):
+            raise HTTPException(status_code=400, detail="Некорректный ответственный сотрудник.")
+    if member["role"] != "owner":
+        assigned_to = user_id
+    assignees = await db_get(
+        "rko_team_members",
+        {"select": "telegram_user_id", "business_id": f"eq.{member['business_id']}",
+         "telegram_user_id": f"eq.{assigned_to}", "is_active": "eq.true", "limit": "1"},
+    )
+    if not assignees:
+        raise HTTPException(status_code=400, detail="Этот сотрудник не состоит в активной команде.")
+
+    created = await db_post("rko_clients", {
+        "business_id": member["business_id"],
+        "customer_name": name,
+        "phone": str(body.get("phone", "")).strip()[:100] or None,
+        "telegram_username": None,
+        "product_type": product_type,
+        "status": "new",
+        "commission_amount": RKO_COMMISSIONS[product_type],
+        "commission_status": "pending_activation",
+        "assigned_to": assigned_to,
+        "created_by": user_id,
+        "source": str(body.get("source", "")).strip()[:120] or None,
+    })
+    if not created:
+        raise HTTPException(status_code=500, detail="Не удалось сохранить клиента.")
+    client = created[0]
+    await db_post("rko_status_history", {
+        "business_id": member["business_id"], "client_id": client["id"],
+        "changed_by": user_id, "old_status": None, "new_status": "new",
+    })
+    note = str(body.get("note", "")).strip()
+    if note:
+        await db_post("rko_client_notes", {
+            "business_id": member["business_id"], "client_id": client["id"],
+            "author_id": user_id, "kind": "note", "body": note[:2000],
+        })
+    return {"client": client}
+
+
+@app.patch("/api/rko/clients/{client_id}")
+async def rko_update_client(client_id: str, request: Request):
+    body = await request.json()
+    user_id = _chev_verified_user(body.get("init_data", ""))
+    member = await _rko_require_member(user_id)
+    current = await _rko_get_client(member, client_id)
+    payload = {}
+    new_status = current["status"]
+
+    if "status" in body:
+        new_status = str(body["status"])
+        if new_status not in RKO_STATUSES:
+            raise HTTPException(status_code=400, detail="Неизвестный этап воронки.")
+        if new_status != current["status"]:
+            payload["status"] = new_status
+            if new_status == "application_submitted":
+                payload["application_at"] = datetime.utcnow().isoformat() + "Z"
+            elif new_status == "account_opened":
+                application_at = current.get("application_at") or datetime.utcnow().isoformat() + "Z"
+                deadline = _rko_workday_deadline(application_at)
+                if deadline and date.today().isoformat() > deadline:
+                    raise HTTPException(status_code=400, detail="Истёк срок 60 рабочих дней с даты заявки.")
+                payload["application_at"] = application_at
+                payload["account_opened_at"] = datetime.utcnow().isoformat() + "Z"
+            elif new_status == "activated":
+                if not current.get("account_opened_at"):
+                    raise HTTPException(status_code=400, detail="Сначала отметь этап «Счёт открыт».")
+                available_funding = body.get("funded_amount", current.get("funded_amount") or 0)
+                try:
+                    available_funding = parse_rub_amount(available_funding)
+                except ValueError as exc:
+                    raise HTTPException(status_code=400, detail=str(exc))
+                if float(available_funding or 0) < 1100:
+                    raise HTTPException(status_code=400, detail="Для активации нужно пополнение счёта минимум на 1 100 ₽.")
+                payload["activated_at"] = datetime.utcnow().isoformat() + "Z"
+                payload["hold_until"] = (datetime.utcnow() + timedelta(days=45)).isoformat() + "Z"
+                payload["commission_status"] = "hold"
+            elif new_status in {"lost", "rejected"}:
+                if current.get("commission_status") == "approved":
+                    raise HTTPException(status_code=400, detail="Уже подтверждённую комиссию нельзя отменить этим действием.")
+                payload["commission_status"] = "declined"
+                payload["declined_at"] = datetime.utcnow().isoformat() + "Z"
+                payload["decline_reason"] = "Клиент потерян" if new_status == "lost" else "Заявка отклонена"
+            elif current["status"] in {"lost", "rejected"} and current.get("commission_status") == "declined":
+                payload["commission_status"] = "pending_activation"
+                payload["declined_at"] = None
+                payload["decline_reason"] = None
+
+    if "funded_amount" in body:
+        try:
+            funded = parse_rub_amount(body["funded_amount"])
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+        if funded is None:
+            funded = 0
+        if funded < 0:
+            raise HTTPException(status_code=400, detail="Пополнение не может быть отрицательным.")
+        if current.get("status") == "activated" and funded < 1100:
+            raise HTTPException(status_code=400, detail="На активированном счёте должно оставаться пополнение не менее 1 100 ₽.")
+        payload["funded_amount"] = funded
+
+    if "product_type" in body:
+        product_type = str(body["product_type"])
+        if product_type not in RKO_COMMISSIONS:
+            raise HTTPException(status_code=400, detail="Выбери корректный тип регистрации.")
+        payload["product_type"] = product_type
+        payload["commission_amount"] = RKO_COMMISSIONS[product_type]
+
+    if "phone" in body:
+        payload["phone"] = str(body["phone"]).strip()[:100] or None
+    if "source" in body:
+        payload["source"] = str(body["source"]).strip()[:120] or None
+    if "next_contact_at" in body:
+        payload["next_contact_at"] = body["next_contact_at"] or None
+
+    if "assigned_to" in body:
+        if member["role"] != "owner":
+            raise HTTPException(status_code=403, detail="Менять ответственного может только владелец.")
+        try:
+            assigned_to = int(body["assigned_to"])
+        except (ValueError, TypeError):
+            raise HTTPException(status_code=400, detail="Некорректный ответственный сотрудник.")
+        active = await db_get(
+            "rko_team_members",
+            {"select": "telegram_user_id", "business_id": f"eq.{member['business_id']}",
+             "telegram_user_id": f"eq.{assigned_to}", "is_active": "eq.true", "limit": "1"},
+        )
+        if not active:
+            raise HTTPException(status_code=400, detail="Этот сотрудник не состоит в активной команде.")
+        payload["assigned_to"] = assigned_to
+
+    if not payload:
+        raise HTTPException(status_code=400, detail="Нет изменений для сохранения.")
+    payload["updated_at"] = datetime.utcnow().isoformat() + "Z"
+    result = await db_patch(
+        "rko_clients",
+        {"id": f"eq.{client_id}", "business_id": f"eq.{member['business_id']}"},
+        payload,
+    )
+    if not result:
+        raise HTTPException(status_code=404, detail="Не удалось обновить клиента.")
+    if new_status != current["status"]:
+        await db_post("rko_status_history", {
+            "business_id": member["business_id"], "client_id": client_id,
+            "changed_by": user_id, "old_status": current["status"], "new_status": new_status,
+        })
+    return {"ok": True, "client": result[0]}
+
+
+async def _rko_notes_and_history(client_id: str, member: dict):
+    business_id = member["business_id"]
+    notes = await db_get(
+        "rko_client_notes",
+        {"select": "id,client_id,author_id,kind,body,created_at",
+         "business_id": f"eq.{business_id}", "client_id": f"eq.{client_id}",
+         "order": "created_at.desc", "limit": "200"},
+    )
+    history = await db_get(
+        "rko_status_history",
+        {"select": "id,client_id,changed_by,old_status,new_status,created_at",
+         "business_id": f"eq.{business_id}", "client_id": f"eq.{client_id}",
+         "order": "created_at.desc", "limit": "200"},
+    )
+    authors = await db_get(
+        "rko_team_members",
+        {"select": "telegram_user_id,display_name", "business_id": f"eq.{business_id}", "limit": "100"},
+    )
+    names = {int(a["telegram_user_id"]): a["display_name"] for a in authors}
+    for note in notes:
+        note["author_name"] = names.get(int(note["author_id"]), "Сотрудник")
+    for item in history:
+        item["author_name"] = names.get(int(item["changed_by"]), "Сотрудник")
+    return {"notes": notes, "history": history}
+
+
+@app.get("/api/rko/clients/{client_id}/notes")
+async def rko_get_notes(client_id: str, request: Request):
+    user_id = _chev_verified_user(request.query_params.get("init_data", ""))
+    member = await _rko_require_member(user_id)
+    await _rko_get_client(member, client_id)
+    return await _rko_notes_and_history(client_id, member)
+
+
+@app.post("/api/rko/clients/{client_id}/notes")
+async def rko_add_note(client_id: str, request: Request):
+    body = await request.json()
+    user_id = _chev_verified_user(body.get("init_data", ""))
+    member = await _rko_require_member(user_id)
+    await _rko_get_client(member, client_id)
+    note_body = str(body.get("body", "")).strip()
+    kind = str(body.get("kind", "note"))
+    if not note_body or len(note_body) > 2000:
+        raise HTTPException(status_code=400, detail="Заметка должна содержать от 1 до 2 000 символов.")
+    if kind not in {"note", "call", "message"}:
+        raise HTTPException(status_code=400, detail="Неизвестный тип записи.")
+    await db_post("rko_client_notes", {
+        "business_id": member["business_id"], "client_id": client_id,
+        "author_id": user_id, "kind": kind, "body": note_body,
+    })
+    return await _rko_notes_and_history(client_id, member)
+
+
+@app.patch("/api/rko/settings")
+async def rko_update_settings(request: Request):
+    body = await request.json()
+    user_id = _chev_verified_user(body.get("init_data", ""))
+    member = await _rko_require_member(user_id)
+    if member["role"] != "owner":
+        raise HTTPException(status_code=403, detail="Настройки команды доступны только владельцу.")
+    existing = await db_get(
+        "rko_settings",
+        {"select": "business_id", "business_id": f"eq.{member['business_id']}", "limit": "1"},
+    )
+    payload = {"updated_at": datetime.utcnow().isoformat() + "Z"}
+    if "goal_amount" in body:
+        try:
+            amount = parse_rub_amount(body["goal_amount"], allow_zero=False)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+        if amount is None or amount <= 0:
+            raise HTTPException(status_code=400, detail="Цель должна быть больше нуля.")
+        payload["goal_amount"] = amount
+    if "goal_days" in body:
+        try:
+            days = int(body["goal_days"])
+        except (ValueError, TypeError):
+            raise HTTPException(status_code=400, detail="Период цели должен быть числом.")
+        if not 1 <= days <= 365:
+            raise HTTPException(status_code=400, detail="Период цели должен быть от 1 до 365 дней.")
+        payload["goal_days"] = days
+    if "monthly_working_share" in body:
+        raw = body["monthly_working_share"]
+        if raw in (None, ""):
+            payload["monthly_working_share"] = None
+            payload["quality_checked_at"] = None
+        else:
+            try:
+                share = float(raw)
+            except (ValueError, TypeError):
+                raise HTTPException(status_code=400, detail="Укажи долю рабочих счетов числом.")
+            if not 0 <= share <= 100:
+                raise HTTPException(status_code=400, detail="Доля должна быть от 0 до 100%.")
+            payload["monthly_working_share"] = share
+            payload["quality_checked_at"] = datetime.utcnow().isoformat() + "Z"
+    if existing:
+        await db_patch("rko_settings", {"business_id": f"eq.{member['business_id']}"}, payload)
+    else:
+        await db_post("rko_settings", {"business_id": member["business_id"], **payload})
+    return {"ok": True}
+
+
+@app.post("/api/rko/invites")
+async def rko_create_invite(request: Request):
+    body = await request.json()
+    user_id = _chev_verified_user(body.get("init_data", ""))
+    member = await _rko_require_member(user_id)
+    if member["role"] != "owner":
+        raise HTTPException(status_code=403, detail="Приглашать сотрудников может только владелец.")
+    raw_token = secrets.token_urlsafe(24)
+    token_hash = hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
+    expires_at = (datetime.utcnow() + timedelta(days=7)).isoformat() + "Z"
+    await db_post("rko_invites", {
+        "business_id": member["business_id"], "token_hash": token_hash,
+        "role": "staff", "created_by": user_id, "expires_at": expires_at,
+    })
+    username = bot_username or "CAUTO1_bot"
+    return {"invite_url": f"https://t.me/{username}?start=rko_{raw_token}", "expires_at": expires_at}
+
+
+@app.post("/api/rko/clients/{client_id}/commission")
+async def rko_set_commission(client_id: str, request: Request):
+    body = await request.json()
+    user_id = _chev_verified_user(body.get("init_data", ""))
+    member = await _rko_require_member(user_id)
+    if member["role"] != "owner":
+        raise HTTPException(status_code=403, detail="Подтверждать вознаграждения может только владелец.")
+    client = await _rko_get_client(member, client_id)
+    action = str(body.get("action", ""))
+    now = datetime.utcnow()
+    if action == "approve":
+        if client["status"] != "activated":
+            raise HTTPException(status_code=400, detail="Комиссия доступна только по активированному счёту.")
+        if client["commission_status"] != "monthly_review":
+            raise HTTPException(status_code=400, detail="Сначала должен завершиться 45-дневный холд.")
+        settings = await db_get(
+            "rko_settings",
+            {"select": "monthly_working_share", "business_id": f"eq.{member['business_id']}", "limit": "1"},
+        )
+        share = float(settings[0]["monthly_working_share"]) if settings and settings[0].get("monthly_working_share") is not None else None
+        if share is None or share <= 30:
+            raise HTTPException(status_code=400, detail="Подтверждение возможно только при доле рабочих счетов строго выше 30%.")
+        await db_patch(
+            "rko_clients",
+            {"id": f"eq.{client_id}", "business_id": f"eq.{member['business_id']}"},
+            {"commission_status": "approved", "approved_at": now.isoformat() + "Z", "updated_at": now.isoformat() + "Z"},
+        )
+        return {"ok": True, "commission_status": "approved"}
+    if action == "decline":
+        reason = str(body.get("reason", "")).strip()
+        if not reason:
+            raise HTTPException(status_code=400, detail="Укажи причину отклонения.")
+        await db_patch(
+            "rko_clients",
+            {"id": f"eq.{client_id}", "business_id": f"eq.{member['business_id']}"},
+            {"commission_status": "declined", "declined_at": now.isoformat() + "Z",
+             "decline_reason": reason[:200], "updated_at": now.isoformat() + "Z"},
+        )
+        return {"ok": True, "commission_status": "declined"}
+    raise HTTPException(status_code=400, detail="Действие должно быть approve или decline.")
+
+
+async def join_rko_team(chat_id: int, user_id: int, token: str, sender: dict):
+    token_hash = hashlib.sha256(str(token).encode("utf-8")).hexdigest()
+    invites = await db_get(
+        "rko_invites",
+        {"select": "id,business_id,role,expires_at,used_at", "token_hash": f"eq.{token_hash}",
+         "used_at": "is.null", "expires_at": f"gt.{datetime.utcnow().isoformat()}Z", "limit": "1"},
+    )
+    if not invites:
+        await send_message(chat_id, "Ссылка-приглашение недействительна или уже использована. Попроси владельца создать новую.")
+        return
+    invite = invites[0]
+    current = await get_rko_member(user_id)
+    if current and current["business_id"] != invite["business_id"]:
+        await send_message(chat_id, "У тебя уже есть доступ к другой команде. Обратись к владельцу.")
+        return
+    if current:
+        await db_patch("rko_invites", {"id": f"eq.{invite['id']}"}, {"used_by": user_id, "used_at": datetime.utcnow().isoformat() + "Z"})
+        await creator_start(chat_id, user_id, sender)
+        return
+    display_name = " ".join(
+        part for part in [str(sender.get("first_name", "")).strip(), str(sender.get("last_name", "")).strip()] if part
+    ).strip() or str(sender.get("username") or "Сотрудник")
+    await db_post("rko_team_members", {
+        "business_id": invite["business_id"], "telegram_user_id": user_id,
+        "display_name": display_name[:100], "telegram_username": sender.get("username"),
+        "role": "staff", "is_active": True, "invited_by": None,
+    })
+    await db_patch("rko_invites", {"id": f"eq.{invite['id']}"}, {
+        "used_by": user_id, "used_at": datetime.utcnow().isoformat() + "Z",
+    })
+    await send_message(
+        chat_id,
+        "✅ <b>Ты добавлен в команду РКО.</b> Теперь открой CRM — там будут твои клиенты и личная статистика.",
+        creator_app_keyboard(),
+    )
+
+
 async def miniapp_business(slug: str):
     business = await get_business_by_slug(slug)
     if not business:
@@ -2249,7 +2773,7 @@ async def miniapp_slots_internal(business: dict, service: dict, day: date) -> li
 
 @app.get("/")
 async def root():
-    return {"service": "CHEV Sales Bot", "status": "ok"}
+    return {"service": "CHEV RKO CRM", "status": "ok"}
 
 
 @app.get("/healthz")

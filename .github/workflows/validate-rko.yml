@@ -1,0 +1,33 @@
+name: Validate RKO CRM
+
+on:
+  pull_request:
+    paths:
+      - "bot/main.py"
+      - "bot/rko.html"
+      - ".github/workflows/validate-rko.yml"
+  push:
+    branches: ["main", "rko-crm"]
+    paths:
+      - "bot/main.py"
+      - "bot/rko.html"
+      - ".github/workflows/validate-rko.yml"
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check Python syntax
+        run: python -m py_compile bot/main.py
+      - name: Check Mini App JavaScript syntax
+        run: |
+          node <<'NODE'
+          const fs = require("node:fs");
+          const html = fs.readFileSync("bot/rko.html", "utf8");
+          const start = html.lastIndexOf("<script>");
+          const end = html.indexOf("</script>", start);
+          if (start < 0 || end < 0) throw new Error("Inline Mini App script not found");
+          new Function(html.slice(start + "<script>".length, end));
+          console.log("RKO Mini App JavaScript syntax OK");
+          NODE

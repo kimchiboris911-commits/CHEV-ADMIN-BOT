@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#f7faf4">
+<title>CHEV — РКО CRM</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{color-scheme:light;--bg:#f7faf4;--white:#fff;--ink:#203126;--muted:#758176;--sage:#86ad7b;--sage-dark:#648b5b;--soft:#e8f2e3;--line:#e6ece2;--shadow:0 12px 34px rgba(37,58,39,.07);--red:#b8665e;--amber:#9a7747}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",sans-serif}
+body{background:radial-gradient(ellipse at 92% 0%,rgba(206,231,195,.34),transparent 34%),var(--bg)}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+main{max-width:620px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) 18px calc(105px + env(safe-area-inset-bottom))}
+.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:26px}
+.brand{font-size:12px;font-weight:900;letter-spacing:.15em}
+.mark{display:inline-grid;place-items:center;width:30px;height:30px;margin-right:8px;border-radius:11px;background:var(--soft);color:var(--sage-dark);vertical-align:middle}
+.top-note{font-size:11px;color:var(--muted)}
+.hero{padding:21px;border-radius:25px;background:linear-gradient(135deg,#eaf4e5,#f7faf4 75%);border:1px solid #e0ebdb;box-shadow:var(--shadow);margin-bottom:20px}
+.eyebrow{display:inline-flex;padding:6px 10px;border-radius:99px;background:#dcebd5;color:#55764e;font-size:10px;font-weight:900;letter-spacing:.1em;text-transform:uppercase}
+h1{font-size:34px;line-height:1.02;letter-spacing:-.06em;margin:14px 0 9px;font-weight:900}
+.hero p{margin:0;color:var(--muted);font-size:13px;line-height:1.55}
+.welcome{font-size:12px;color:#627760;font-weight:650;margin-bottom:5px}
+.section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:23px 1px 12px}
+.section-head h2{font-size:17px;letter-spacing:-.035em;margin:0;font-weight:850}
+.muted{color:var(--muted);font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.stat{padding:16px;border:1px solid var(--line);border-radius:19px;background:rgba(255,255,255,.92);box-shadow:0 4px 16px rgba(37,58,39,.025);min-width:0}
+.stat-label{font-size:11px;color:var(--muted);font-weight:650;margin-bottom:7px}
+.stat-value{font-size:29px;font-weight:900;letter-spacing:-.06em;line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stat-foot{font-size:10px;color:var(--muted);margin-top:7px}
+.stat.accent{background:#edf5e9;border-color:#dcebd5}
+.money-card{padding:18px;border:1px solid var(--line);border-radius:21px;background:white;box-shadow:var(--shadow)}
+.money-primary{font-size:32px;letter-spacing:-.06em;font-weight:900;color:#476e42}
+.money-label{font-size:11px;color:var(--muted);font-weight:700}
+.money-row{display:flex;justify-content:space-between;gap:12px;padding-top:13px;margin-top:13px;border-top:1px solid var(--line);font-size:12px}
+.money-row strong{font-size:13px}
+.action{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:54px;padding:12px 16px;border:0;border-radius:17px;background:#c9e6bb;color:#203b25;font-size:14px;font-weight:900;box-shadow:0 8px 20px rgba(117,160,103,.18)}
+.action.secondary{background:#fff;border:1px solid var(--line);box-shadow:none;color:var(--ink)}
+.action.small{min-height:37px;width:auto;padding:8px 12px;border-radius:12px;font-size:11px;box-shadow:none}
+.tabs{position:fixed;z-index:10;bottom:0;left:0;right:0;padding:9px 15px calc(9px + env(safe-area-inset-bottom));background:rgba(247,250,244,.94);backdrop-filter:blur(16px);border-top:1px solid rgba(220,230,216,.8)}
+.tabs-inner{max-width:570px;margin:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tab{border:0;background:transparent;color:var(--muted);padding:8px 4px;border-radius:14px;font-size:10px;font-weight:800}
+.tab .ico{display:block;font-size:19px;line-height:1.2;margin-bottom:3px}
+.tab.active{background:#e8f2e3;color:#52764b}
+.view{display:none}.view.active{display:block;animation:enter .2s ease}
+@keyframes enter{from{opacity:.4;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+.deal-list{display:grid;gap:10px}
+.deal{padding:15px;border:1px solid var(--line);border-radius:19px;background:white;box-shadow:0 4px 16px rgba(37,58,39,.025)}
+.deal-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.deal-name{font-size:14px;font-weight:850;line-height:1.25}
+.deal-product{font-size:11px;color:var(--muted);margin-top:4px}
+.deal-amount{font-size:14px;font-weight:900;white-space:nowrap}
+.pill{display:inline-flex;align-items:center;padding:5px 8px;border-radius:99px;background:#eef3eb;color:#657b60;font-size:10px;font-weight:800;white-space:nowrap}
+.pill.new{background:#e9f1fb;color:#5576a0}.pill.negotiation{background:#fbf1df;color:#92703f}.pill.won{background:#e6f3e2;color:#56804e}.pill.lost{background:#f8e9e7;color:#ad625a}
+.deal-bottom{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;padding-top:11px;border-top:1px solid #f0f3ed}
+.deal-controls{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+select.field,input.field,textarea.field{width:100%;min-height:48px;padding:0 13px;border:1px solid var(--line);border-radius:13px;background:#f9fbf7;color:var(--ink);outline:none}
+textarea.field{padding:12px;min-height:75px;resize:vertical}
+.field:focus{border-color:#9cbd91;box-shadow:0 0 0 3px rgba(134,173,123,.14)}
+.label{display:block;margin:0 0 7px 2px;color:#667366;font-size:11px;font-weight:850}
+.form-card{padding:17px;border:1px solid var(--line);border-radius:21px;background:white;box-shadow:var(--shadow)}
+.form-grid{display:grid;gap:13px}
+.form-actions{display:flex;gap:8px;margin-top:15px}
+.form-actions>*{flex:1}
+.chips{display:flex;gap:7px;overflow:auto;padding:2px 0 7px;scrollbar-width:none}
+.chip{flex:0 0 auto;padding:8px 11px;border:1px solid var(--line);border-radius:99px;background:white;color:var(--muted);font-size:11px;font-weight:800}
+.chip.active{background:#e8f2e3;border-color:#d5e5ce;color:#52764b}
+.product{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px;border:1px solid var(--line);border-radius:17px;background:white}
+.product-name{font-size:13px;font-weight:850}.product-price{font-size:12px;color:#55784e;font-weight:850;margin-top:3px}
+.empty{padding:23px 16px;border:1px dashed #dce5d8;border-radius:18px;text-align:center;color:var(--muted);font-size:12px;background:rgba(255,255,255,.5)}
+.error{color:#b64b42;font-size:12px;min-height:18px;margin:8px 2px}
+.modal-backdrop{position:fixed;z-index:30;inset:0;display:none;align-items:flex-end;justify-content:center;padding:14px;background:rgba(25,39,28,.32)}
+.modal-backdrop.open{display:flex}
+.modal{width:100%;max-width:580px;max-height:88vh;overflow:auto;padding:19px;border-radius:25px;background:var(--bg);box-shadow:0 18px 60px rgba(16,35,19,.2);padding-bottom:calc(19px + env(safe-area-inset-bottom))}
+.modal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:15px}
+.modal-head h2{font-size:19px;letter-spacing:-.04em;margin:0}
+.close{border:0;width:33px;height:33px;border-radius:11px;background:#e8f2e3;color:#52764b;font-size:18px}
+.hidden{display:none!important}
+.toast{position:fixed;z-index:50;left:50%;bottom:95px;transform:translateX(-50%);padding:11px 15px;border-radius:13px;background:#263a2b;color:white;font-size:12px;box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:opacity .2s;white-space:nowrap}
+.toast.show{opacity:1}
+
+/* Mobile-first visual hierarchy */
+.top{margin-bottom:15px}
+.top-note{display:flex;align-items:center;gap:6px}
+.online-dot{width:7px;height:7px;border-radius:50%;display:inline-block;background:#8eb77d;box-shadow:0 0 0 3px #e6f0e1}
+.dashboard-hero{position:relative;overflow:hidden;padding:21px 20px 18px;background:linear-gradient(145deg,#dcebd5 0%,#edf5e9 55%,#f8fbf5 100%);border-color:#d6e6cf;margin-bottom:21px}
+.dashboard-hero:after{content:"";position:absolute;width:185px;height:185px;right:-75px;top:-85px;border:1px solid rgba(100,139,91,.16);border-radius:50%;box-shadow:0 0 0 22px rgba(100,139,91,.045),0 0 0 46px rgba(100,139,91,.035)}
+.hero-top{position:relative;z-index:1;display:flex;align-items:flex-start;justify-content:space-between}
+.hero-mark{width:39px;height:39px;display:grid;place-items:center;border-radius:14px;background:rgba(255,255,255,.62);color:#52764b;font-weight:950;font-size:19px}
+.dashboard-hero .eyebrow{font-size:9px;letter-spacing:.13em;background:rgba(255,255,255,.62);color:#55764e}
+.hero-amount{position:relative;z-index:1;margin:17px 0 0;font-size:clamp(35px,10vw,49px);line-height:1;font-weight:950;letter-spacing:-.065em;color:#345a37;overflow-wrap:anywhere}
+.hero-caption{position:relative;z-index:1;margin-top:8px;color:#627760;font-size:11px;font-weight:650}
+.hero-cta{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:47px;margin-top:19px;border:1px solid rgba(255,255,255,.7);border-radius:15px;background:#fff;color:#355b37;font-size:13px;font-weight:900;box-shadow:0 5px 15px rgba(69,105,61,.08)}
+.hero-cta span{font-size:19px;line-height:1}
+.section-head{margin-top:20px;margin-bottom:11px}
+.stat{padding:14px 13px;border-radius:17px;min-height:100px}
+.stat-value{font-size:clamp(25px,7vw,31px)}
+.stat.accent{background:linear-gradient(145deg,#e7f2e2,#f4f8f1)}
+.money-card{padding:16px;border-radius:18px;box-shadow:0 7px 22px rgba(37,58,39,.045)}
+.money-primary{display:none}
+.money-label{font-size:10px;text-transform:uppercase;letter-spacing:.08em}
+.money-row{padding-top:11px;margin-top:11px}
+.deal{padding:14px;border-radius:17px}
+.deal-bottom{align-items:flex-start}
+.deal-controls{justify-content:flex-end}
+.deal-controls select.field{max-width:122px}
+.action.small{min-height:40px}
+.tabs{padding-top:7px}
+.tab{min-height:48px;font-size:10px}
+.tab .ico{font-size:20px}
+input.field,select.field,textarea.field{font-size:16px;min-height:49px}
+.modal-backdrop{padding:0;align-items:flex-end}
+.modal{max-height:min(90dvh,760px);border-radius:24px 24px 0 0;padding:19px 17px calc(19px + env(safe-area-inset-bottom))}
+button{touch-action:manipulation}
+@media(max-width:370px){
+ main{padding-left:13px;padding-right:13px}
+ .grid{gap:8px}
+ .stat{padding:12px 10px}
+ .stat-label{font-size:10px}
+ .deal-bottom{flex-direction:column;align-items:stretch}
+ .deal-controls{justify-content:space-between}
+ .deal-controls select.field{flex:1;max-width:none}
+ .deal-controls .action{flex:0 0 auto}
+}
+@media(min-width:520px){
+ .dashboard-hero{padding:25px}
+ .hero-cta{width:auto;min-width:210px;padding:0 18px}
+ .stat{min-height:110px}
+}
+
+@media(min-width:520px){main{padding-left:24px;padding-right:24px}.hero{padding:24px}h1{font-size:39px}}
+
+.goal-track{height:8px;margin-top:12px;border-radius:99px;background:#edf2e9;overflow:hidden}
+.goal-fill{height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#86ad7b,#5f9255);transition:width .25s ease}
+.note-list{display:grid;gap:9px;max-height:42vh;overflow:auto;margin-bottom:16px}
+.note-item{padding:12px;border:1px solid var(--line);border-radius:15px;background:#fff}
+.note-head{font-size:11px;font-weight:850;margin-bottom:6px}
+.note-body{font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere;margin-bottom:7px}
+.pill.application_submitted,.pill.registered{background:#fbf1df;color:#92703f}
+.pill.account_opened{background:#e8effb;color:#5576a0}
+.pill.activated{background:#e6f3e2;color:#56804e}
+.pill.rejected,.pill.lost{background:#f8e9e7;color:#ad625a}
+.tabs-inner{grid-template-columns:repeat(3,1fr)}
+
+</style>
+</head>
+<body>
+<main>
+ <div class="top"><div class="brand"><span class="mark">C</span>CHEV</div><div class="top-note"><span class="online-dot"></span> Команда РКО · ₽</div></div>
+ <div class="hero dashboard-hero">
+  <div class="hero-top"><div><div class="welcome" id="welcome">РКО-план команды</div><span class="eyebrow">ПОДТВЕРЖДЕНО</span></div><span class="hero-mark">₽</span></div>
+  <div class="hero-amount" id="hero-earned">— ₽</div>
+  <div class="hero-caption">Подтверждённое вознаграждение по РКО</div>
+  <button class="hero-cta" onclick="openClientForm()"><span>＋</span> Добавить клиента</button>
+ </div>
+ <section class="view active" id="view-home">
+  <div class="section-head"><h2>План команды</h2><span class="muted" id="goal-caption">100 000 ₽ · 7 дней</span></div>
+  <div class="money-card">
+   <div class="money-label">Осталось до цели</div><div class="money-primary" id="goal-left">— ₽</div>
+   <div class="goal-track"><div class="goal-fill" id="goal-fill"></div></div>
+   <div class="money-row"><span class="muted">Подтверждено</span><strong id="money-earned">— ₽</strong></div>
+   <div class="money-row"><span class="muted">В ожидании</span><strong id="money-expected">— ₽</strong></div>
+  </div>
+  <div class="section-head"><h2>Ключевые показатели</h2><span class="muted">за всё время</span></div>
+  <div class="grid">
+   <div class="stat"><div class="stat-label">Клиенты</div><div class="stat-value" id="stat-clients">—</div><div class="stat-foot">В общей воронке</div></div>
+   <div class="stat accent"><div class="stat-label">Активированы</div><div class="stat-value" id="stat-activated">—</div><div class="stat-foot">Счёт пополнен от 1 100 ₽</div></div>
+   <div class="stat"><div class="stat-label">На холде</div><div class="stat-value" id="stat-hold">—</div><div class="stat-foot">Период 45 дней</div></div>
+   <div class="stat"><div class="stat-label">Подтверждено</div><div class="stat-value" id="stat-approved">—</div><div class="stat-foot">После месячной проверки</div></div>
+  </div>
+  <div class="section-head"><h2>Последние клиенты</h2><button class="action secondary small" onclick="switchView('clients')">Все клиенты →</button></div>
+  <div class="deal-list" id="recent-clients"><div class="empty">Загружаем данные…</div></div>
+ </section>
+ <section class="view" id="view-clients">
+  <div class="section-head"><h2>Клиенты и воронка</h2><button class="action small" onclick="openClientForm()">＋ Добавить</button></div>
+  <div class="chips" id="client-filters">
+   <button class="chip active" data-filter="all">Все</button>
+   <button class="chip" data-filter="new">Новые</button>
+   <button class="chip" data-filter="application_submitted">Заявка</button>
+   <button class="chip" data-filter="account_opened">Счёт открыт</button>
+   <button class="chip" data-filter="activated">Активированы</button>
+   <button class="chip" data-filter="lost">Нецелевые</button>
+  </div>
+  <div class="deal-list" id="all-clients"><div class="empty">Загружаем клиентов…</div></div>
+ </section>
+ <section class="view" id="view-team">
+  <div class="section-head"><h2 id="team-title">Команда</h2><span class="muted" id="team-role"></span></div>
+  <div class="deal-list" id="team-list"><div class="empty">Загружаем состав…</div></div>
+  <div id="owner-tools">
+   <div class="section-head"><h2>План и контроль качества</h2></div>
+   <div class="form-card">
+    <div class="form-grid">
+     <div><label class="label" for="goal-amount-input">Цель команды, ₽</label><input id="goal-amount-input" class="field" inputmode="decimal" placeholder="100000"></div>
+     <div><label class="label" for="goal-days-input">Период цели, дней</label><input id="goal-days-input" class="field" inputmode="numeric" placeholder="7"></div>
+     <div><label class="label" for="quality-share-input">Доля рабочих счетов за месяц, %</label><input id="quality-share-input" class="field" inputmode="decimal" placeholder="Например, 35"></div>
+    </div>
+    <p class="muted" style="margin:10px 0 0">Подтверждение комиссии доступно после холда 45 дней и только при доле рабочих счетов строго выше 30%.</p>
+    <div class="form-actions"><button class="action" onclick="saveSettings()">Сохранить показатели</button></div>
+    <div class="error" id="settings-error"></div>
+   </div>
+   <div class="section-head"><h2>Пригласить сотрудника</h2></div>
+   <div class="form-card">
+    <p class="muted" style="margin:0 0 12px">Создай персональную ссылку. Сотрудник откроет её в Telegram и получит роль сотрудника.</p>
+    <button class="action" onclick="createInvite()">＋ Создать приглашение</button>
+    <div id="invite-result" class="hidden" style="margin-top:12px">
+     <input id="invite-url" class="field" readonly>
+     <div class="form-actions"><button class="action secondary" onclick="copyInvite()">Скопировать ссылку</button></div>
+    </div>
+    <div class="error" id="invite-error"></div>
+   </div>
+  </div>
+ </section>
+</main>
+<nav class="tabs"><div class="tabs-inner">
+ <button class="tab active" data-view="home"><span class="ico">◫</span>Обзор</button>
+ <button class="tab" data-view="clients"><span class="ico">♧</span>Клиенты</button>
+ <button class="tab" data-view="team"><span class="ico">♙</span>Команда</button>
+</div></nav>
+
+<div class="modal-backdrop" id="client-modal" onclick="if(event.target===this)closeModal('client-modal')">
+ <div class="modal">
+  <div class="modal-head"><h2>Новый клиент РКО</h2><button class="close" onclick="closeModal('client-modal')">×</button></div>
+  <div class="form-grid">
+   <div><label class="label" for="client-name">Имя клиента</label><input id="client-name" class="field" placeholder="Например, Анна" maxlength="100"></div>
+   <div><label class="label" for="client-phone">Телефон или Telegram</label><input id="client-phone" class="field" placeholder="+7… или @username"></div>
+   <div><label class="label" for="client-type">Тип регистрации</label><select id="client-type" class="field"><option value="ip_npd">ИП на НПД — 3 070 ₽</option><option value="ip_other">ИП на другом режиме — 15 360 ₽</option><option value="ooo">ООО — 18 442 ₽</option></select></div>
+   <div id="assign-wrap"><label class="label" for="client-assignee">Ответственный сотрудник</label><select id="client-assignee" class="field"></select></div>
+   <div><label class="label" for="client-source">Источник заявки</label><input id="client-source" class="field" placeholder="Откуда пришёл клиент"></div>
+   <div><label class="label" for="client-note">Первая заметка</label><textarea id="client-note" class="field" maxlength="2000" placeholder="Что обсудили, следующий шаг…"></textarea></div>
+  </div>
+  <div class="error" id="client-error"></div>
+  <div class="form-actions"><button class="action secondary" onclick="closeModal('client-modal')">Отмена</button><button class="action" onclick="createClient()">Сохранить</button></div>
+ </div>
+</div>
+
+<div class="modal-backdrop" id="notes-modal" onclick="if(event.target===this)closeModal('notes-modal')">
+ <div class="modal">
+  <div class="modal-head"><h2 id="notes-title">История клиента</h2><button class="close" onclick="closeModal('notes-modal')">×</button></div>
+  <div class="note-list" id="notes-list"><div class="empty">Загружаем историю…</div></div>
+  <div class="section-head"><h2>Добавить запись</h2></div>
+  <div class="form-grid">
+   <select id="note-kind" class="field"><option value="note">Заметка</option><option value="call">Звонок</option><option value="message">Сообщение</option></select>
+   <textarea id="note-body" class="field" maxlength="2000" placeholder="Запиши результат общения и следующий шаг…"></textarea>
+  </div>
+  <div class="error" id="note-error"></div>
+  <div class="form-actions"><button class="action" onclick="addNote()">Сохранить запись</button></div>
+ </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<script>
+const tg=window.Telegram?.WebApp;tg?.ready();tg?.expand();tg?.setHeaderColor?.('#f7faf4');tg?.setBackgroundColor?.('#f7faf4');
+const initData=tg?.initData||'';const $=id=>document.getElementById(id);
+let state={member:null,settings:{},clients:[],team:[],totals:{},filter:'all',notesClient:null};
+const COMMISSIONS={ip_npd:3070,ip_other:15360,ooo:18442};
+const TYPE_LABELS={ip_npd:'ИП · НПД',ip_other:'ИП · другой режим',ooo:'ООО'};
+const STATUS_LABELS={new:'Новый',contacted:'Связались',interested:'Заинтересован',application_submitted:'Заявка подана',registered:'Бизнес зарегистрирован',account_opened:'Счёт открыт',activated:'Активирован',lost:'Потерян',rejected:'Отклонён'};
+const money=v=>new Intl.NumberFormat('ru-RU',{maximumFractionDigits:0}).format(Number(v||0))+' ₽';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function api(path,method='GET',body){const url=method==='GET'?path+(path.includes('?')?'&':'?')+'init_data='+encodeURIComponent(initData):path;const r=await fetch(url,{method,headers:{'Content-Type':'application/json'},body:body?JSON.stringify({...body,init_data:initData}):undefined});let d={};try{d=await r.json()}catch(e){}if(!r.ok)throw Error(d.detail||'Не удалось выполнить запрос');return d}
+function notify(text){$('toast').textContent=text;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),2100);try{tg?.HapticFeedback?.notificationOccurred('success')}catch(e){}}
+function parseAmount(v){if(!String(v??'').trim())return null;const n=Number(String(v).replace(/\s/g,'').replace(',','.').replace(/[^\d.]/g,''));return Number.isFinite(n)&&n>=0?n:NaN}
+function statusLabel(s){return STATUS_LABELS[s]||s}
+function commissionLabel(c){
+ if(c.commission_status==='approved')return 'Комиссия подтверждена';
+ if(c.commission_status==='declined')return 'Комиссия отклонена';
+ if(c.commission_status==='monthly_review')return 'Ожидает месячной проверки';
+ if(c.commission_status==='hold')return 'Холд до '+(c.hold_until?new Date(c.hold_until).toLocaleDateString('ru-RU'):'—');
+ return 'Ожидает активации счёта';
+}
+function statusPill(s){return '<span class="pill '+esc(s)+'">'+esc(statusLabel(s))+'</span>'}
+function clientCard(c){
+ const assign=state.member?.role==='owner'?
+  '<select class="field" style="width:auto;min-height:36px;padding:0 8px;font-size:10px" aria-label="Ответственный" onchange="changeAssignment(\''+c.id+'\',this.value)">'+state.team.filter(m=>m.is_active).map(m=>'<option value="'+m.telegram_user_id+'" '+(String(m.telegram_user_id)===String(c.assigned_to)?'selected':'')+'>'+esc(m.display_name)+'</option>').join('')+'</select>':'';
+ const canApprove=state.member?.role==='owner'&&c.commission_status==='monthly_review';
+ const deadline=c.application_deadline?'<div class="muted" style="margin-top:5px">Срок открытия счёта: '+new Date(c.application_deadline).toLocaleDateString('ru-RU')+'</div>':'';
+ const funded=Number(c.funded_amount||0)>0?'<div class="muted" style="margin-top:5px">Пополнение: '+money(c.funded_amount)+'</div>':'';
+ const extra=canApprove?'<button class="action small" onclick="approveCommission(\''+c.id+'\')">Подтвердить</button><button class="action secondary small" onclick="declineCommission(\''+c.id+'\')">Отклонить</button>':'';
+ return '<article class="deal"><div class="deal-top"><div style="min-width:0"><div class="deal-name">'+esc(c.customer_name)+'</div><div class="deal-product">'+esc(TYPE_LABELS[c.product_type]||c.product_type)+(c.phone?' · '+esc(c.phone):'')+(c.source?' · '+esc(c.source):'')+'</div></div><div class="deal-amount">'+money(c.commission_amount)+'</div></div><div class="deal-bottom"><div>'+statusPill(c.status)+'<div class="muted" style="margin-top:6px">'+esc(commissionLabel(c))+'</div>'+deadline+funded+'</div><div class="deal-controls"><select aria-label="Этап воронки" class="field" style="width:auto;min-height:36px;padding:0 8px;font-size:10px" onchange="changeStatus(\''+c.id+'\',this.value)">'+Object.entries(STATUS_LABELS).map(([v,l])=>'<option value="'+v+'" '+(v===c.status?'selected':'')+'>'+l+'</option>').join('')+'</select>'+assign+'<button class="action secondary small" onclick="openNotes(\''+c.id+'\')">История</button>'+extra+'</div></div></article>';
+}
+function render(){
+ const owner=state.member?.role==='owner';
+ $('welcome').textContent='Привет, '+(state.member?.display_name||'Команда')+' · '+(owner?'владелец':'сотрудник');
+ const totals=state.totals||{},settings=state.settings||{};
+ $('hero-earned').textContent=money(totals.earned);
+ $('goal-caption').textContent=money(settings.goal_amount)+' · '+(settings.goal_days||7)+' дней';
+ $('goal-left').textContent=money(Math.max(0,Number(settings.goal_amount||100000)-Number(totals.earned||0)));
+ $('money-earned').textContent=money(totals.earned);
+ $('money-expected').textContent=money(totals.expected);
+ const pct=Math.min(100,Math.round(Number(totals.earned||0)/Math.max(1,Number(settings.goal_amount||100000))*100));
+ $('goal-fill').style.width=pct+'%';
+ $('stat-clients').textContent=totals.clients||0;
+ $('stat-activated').textContent=totals.activated||0;
+ $('stat-hold').textContent=totals.hold||0;
+ $('stat-approved').textContent=totals.approved||0;
+ const ordered=[...state.clients].sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+ $('recent-clients').innerHTML=ordered.length?ordered.slice(0,3).map(clientCard).join(''):'<div class="empty">Пока нет клиентов. Добавь первую заявку.</div>';
+ const filtered=state.filter==='all'?ordered:ordered.filter(c=>c.status===state.filter);
+ $('all-clients').innerHTML=filtered.length?filtered.map(clientCard).join(''):'<div class="empty">В этой категории пока пусто.</div>';
+ $('team-title').textContent=owner?'Статистика команды':'Моя статистика';
+ $('team-role').textContent=owner?'Владелец':'Сотрудник';
+ $('owner-tools').classList.toggle('hidden',!owner);
+ $('team-list').innerHTML=(state.team||[]).map(m=>'<article class="deal"><div class="deal-top"><div><div class="deal-name">'+esc(m.display_name)+'</div><div class="deal-product">'+(m.role==='owner'?'Владелец':'Сотрудник')+(m.telegram_username?' · @'+esc(m.telegram_username):'')+'</div></div><span class="pill">'+(m.is_active?'Активен':'Отключён')+'</span></div><div class="deal-bottom"><div class="muted">'+(m.clients_count||0)+' клиентов · '+(m.activated_count||0)+' активировано</div><div class="deal-amount">'+money(m.earned||0)+'</div></div><div class="muted" style="margin-top:7px">Ожидается: '+money(m.expected||0)+'</div></article>').join('')||'<div class="empty">Команда пока не настроена.</div>';
+ if(owner){
+  $('goal-amount-input').value=String(settings.goal_amount||100000);
+  $('goal-days-input').value=String(settings.goal_days||7);
+  $('quality-share-input').value=settings.monthly_working_share==null?'':String(settings.monthly_working_share);
+ }
+ const select=$('client-assignee');
+ const previous=select.value;
+ select.innerHTML=state.team.filter(m=>m.is_active).map(m=>'<option value="'+m.telegram_user_id+'">'+esc(m.display_name)+'</option>').join('');
+ if(state.team.some(m=>String(m.telegram_user_id)===previous))select.value=previous;
+ $('assign-wrap').classList.toggle('hidden',!owner);
+}
+function switchView(name){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id==='view-'+name));document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.view===name));window.scrollTo({top:0,behavior:'smooth'})}
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>switchView(b.dataset.view));
+document.querySelectorAll('#client-filters .chip').forEach(b=>b.onclick=()=>{state.filter=b.dataset.filter;document.querySelectorAll('#client-filters .chip').forEach(x=>x.classList.toggle('active',x===b));render()});
+function openModal(id){$(id).classList.add('open')}function closeModal(id){$(id).classList.remove('open')}
+function openClientForm(){
+ $('client-name').value='';$('client-phone').value='';$('client-type').value='ip_npd';$('client-source').value='';$('client-note').value='';$('client-error').textContent='';
+ if(state.member?.role==='owner')$('client-assignee').value=String(state.member.telegram_user_id);
+ openModal('client-modal');
+}
+async function createClient(){
+ try{
+  const name=$('client-name').value.trim();if(name.length<1)throw Error('Напиши имя клиента.');
+  const payload={customer_name:name,phone:$('client-phone').value.trim(),product_type:$('client-type').value,source:$('client-source').value.trim(),note:$('client-note').value.trim()};
+  if(state.member?.role==='owner')payload.assigned_to=Number($('client-assignee').value||state.member.telegram_user_id);
+  await api('/api/rko/clients','POST',payload);closeModal('client-modal');await load();notify('Клиент добавлен');switchView('clients');
+ }catch(e){$('client-error').textContent=e.message}
+}
+async function changeStatus(id,status){try{await api('/api/rko/clients/'+id,'PATCH',{status});await load();notify('Этап обновлён')}catch(e){notify(e.message);await load()}}
+async function changeAssignment(id,assigned_to){try{await api('/api/rko/clients/'+id,'PATCH',{assigned_to:Number(assigned_to)});await load();notify('Ответственный обновлён')}catch(e){notify(e.message);await load()}}
+async function openNotes(id){
+ state.notesClient=id;$('notes-list').innerHTML='<div class="empty">Загружаем историю…</div>';$('note-body').value='';$('note-error').textContent='';
+ const c=state.clients.find(x=>x.id===id);$('notes-title').textContent=c?'История · '+c.customer_name:'История клиента';openModal('notes-modal');
+ try{const d=await api('/api/rko/clients/'+id+'/notes');renderNotes(d.notes||[])}catch(e){$('notes-list').innerHTML='<div class="empty">'+esc(e.message)+'</div>'}
+}
+function renderNotes(notes){
+ $('notes-list').innerHTML=notes.length?notes.map(n=>'<article class="note-item"><div class="note-head">'+esc(n.author_name||'Команда')+' · '+esc(({note:'Заметка',call:'Звонок',message:'Сообщение'})[n.kind]||'Запись')+'</div><div class="note-body">'+esc(n.body)+'</div><div class="muted">'+new Date(n.created_at).toLocaleString('ru-RU')+'</div></article>').join(''):'<div class="empty">История пока пустая. Добавь первую заметку.</div>';
+}
+async function addNote(){
+ try{const body=$('note-body').value.trim();if(!body)throw Error('Напиши заметку.');const d=await api('/api/rko/clients/'+state.notesClient+'/notes','POST',{body,kind:$('note-kind').value});$('note-body').value='';$('note-error').textContent='';renderNotes(d.notes||[]);await load();notify('Запись сохранена')}catch(e){$('note-error').textContent=e.message}
+}
+async function saveSettings(){
+ try{const goal_amount=parseAmount($('goal-amount-input').value);const goal_days=Number($('goal-days-input').value);const quality=$('quality-share-input').value.trim();const monthly_working_share=quality===''?null:parseAmount(quality);if(!goal_amount||Number.isNaN(goal_amount))throw Error('Укажи цель больше нуля.');if(!Number.isInteger(goal_days)||goal_days<1||goal_days>365)throw Error('Период должен быть от 1 до 365 дней.');if(monthly_working_share!==null&&(Number.isNaN(monthly_working_share)||monthly_working_share<0||monthly_working_share>100))throw Error('Доля рабочих счетов должна быть от 0 до 100%.');await api('/api/rko/settings','PATCH',{goal_amount,goal_days,monthly_working_share});$('settings-error').textContent='';await load();notify('Показатели сохранены')}catch(e){$('settings-error').textContent=e.message}
+}
+async function createInvite(){
+ try{const d=await api('/api/rko/invites','POST',{});$('invite-url').value=d.invite_url;$('invite-result').classList.remove('hidden');$('invite-error').textContent='';notify('Приглашение создано')}catch(e){$('invite-error').textContent=e.message}
+}
+async function copyInvite(){try{await navigator.clipboard.writeText($('invite-url').value);notify('Ссылка скопирована')}catch(e){$('invite-url').focus();$('invite-url').select();notify('Выдели и скопируй ссылку')}}
+async function approveCommission(id){if(!confirm('Подтвердить комиссию? Проверь, что месячная доля рабочих счетов выше 30%.'))return;try{await api('/api/rko/clients/'+id+'/commission','POST',{action:'approve'});await load();notify('Комиссия подтверждена')}catch(e){notify(e.message)}}
+async function declineCommission(id){const reason=prompt('Причина отклонения комиссии:');if(!reason||!reason.trim())return;try{await api('/api/rko/clients/'+id+'/commission','POST',{action:'decline',reason:reason.trim()});await load();notify('Комиссия отклонена')}catch(e){notify(e.message)}}
+async function load(){
+ try{const d=await api('/api/rko/overview');state.member=d.member;state.settings=d.settings||{};state.clients=d.clients||[];state.team=d.team||[];state.totals=d.totals||{};render()}
+ catch(e){document.querySelector('main').innerHTML='<div class="hero"><span class="eyebrow">CHEV · РКО</span><h1>Не удалось открыть CRM</h1><p>'+esc(e.message)+'</p><p style="margin-top:12px">Вернись в Telegram и открой панель из бота. Если доступа ещё нет — попроси владельца отправить приглашение.</p></div>'}
+}
+load();
+</script>
+</body>
+</html>

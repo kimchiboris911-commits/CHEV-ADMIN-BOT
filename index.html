@@ -3,268 +3,94 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f5f8f1">
-  <meta name="description" content="CHEV AUTOMATION — независимая команда сопровождения: помогаем разобраться с регистрацией ИП, ИП на НПД и ООО и открытием расчётного счёта.">
-  <meta property="og:title" content="CHEV AUTOMATION — запуск бизнеса без лишней путаницы">
-  <meta property="og:description" content="Понятный маршрут регистрации ИП или ООО, список документов и переход к официальному сервису банка.">
-  <title>CHEV AUTOMATION — регистрация бизнеса и РКО</title>
+  <meta name="theme-color" content="#090b0e">
+  <meta name="description" content="CHEV AUTOMATION — помогаем с оформлением ИП, ИП на НПД, ООО и открытием расчётного счёта.">
+  <meta property="og:title" content="CHEV AUTOMATION — оформление бизнеса">
+  <meta property="og:description" content="Поможем разобраться с регистрацией бизнеса и открытием расчётного счёта.">
+  <title>CHEV AUTOMATION — оформление бизнеса</title>
   <style>
-    :root{--ink:#172a1e;--muted:#66736a;--green:#83aa78;--green2:#c9e6bd;--pale:#f4f8f0;--paper:#fff;--line:#e2e9df;--dark:#172b20;--radius:28px;--shadow:0 20px 60px rgba(28,53,35,.09)}
+    :root{color-scheme:dark;--bg:#090b0e;--panel:#15181d;--panel2:#1b1f25;--stroke:rgba(255,255,255,.09);--text:#f4f6f7;--muted:#a2aab4;--green:#b9e8a8;--green-ink:#142018}
     *{box-sizing:border-box}
-    html{scroll-behavior:smooth}
-    body{margin:0;background:#f7f9f5;color:var(--ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;line-height:1.55}
-    a{color:inherit;text-decoration:none}
-    .wrap{width:min(1160px,calc(100% - 44px));margin:auto}
-    .nav{height:82px;display:flex;align-items:center;justify-content:space-between;gap:22px}
-    .brand{display:flex;align-items:center;gap:12px;font-weight:850;letter-spacing:.11em;font-size:17px}
-    .mark{width:36px;height:36px;border-radius:12px;background:var(--green2);display:grid;place-items:center;font-size:17px;letter-spacing:0;font-weight:900}
-    .links{display:flex;align-items:center;gap:28px;color:#526157;font-size:14px;font-weight:650}
-    .nav-cta,.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;border-radius:999px;padding:14px 21px;background:var(--green2);font-weight:800;border:1px solid transparent;transition:.2s}
-    .nav-cta:hover,.btn:hover{transform:translateY(-2px);background:#b8dba9}
-    .hero{position:relative;overflow:hidden;border:1px solid #e8eee4;border-radius:34px;background:radial-gradient(circle at 88% 18%,#e0f0d7 0,transparent 31%),linear-gradient(120deg,#f6faf3 0%,#fbfcf9 63%,#eef6e9 100%);padding:76px 7.3% 70px;min-height:570px;display:flex;align-items:center;box-shadow:var(--shadow)}
-    .hero-copy{position:relative;z-index:2;max-width:720px}
-    .eyebrow{display:inline-flex;align-items:center;gap:9px;color:#45634b;font-weight:800;letter-spacing:.1em;text-transform:uppercase;font-size:11px}
-    .dot{width:8px;height:8px;border-radius:50%;background:#79a96f;box-shadow:0 0 0 5px #e0efda}
-    h1{font-size:clamp(43px,6.6vw,78px);line-height:.99;letter-spacing:-.065em;margin:23px 0 22px;max-width:760px}
-    h1 span{display:block;color:#83a979}
-    .hero p{font-size:19px;line-height:1.65;color:#647169;max-width:615px;margin:0}
-    .actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:31px}
-    .btn{padding:16px 24px;font-size:14px}
-    .btn-dark{background:var(--dark);color:white}
-    .btn-dark:hover{background:#294432}
-    .btn-outline{background:rgba(255,255,255,.7);border-color:#dbe5d8}
-    .hero-art{position:absolute;right:5.2%;bottom:0;width:34%;height:88%;display:flex;align-items:end;justify-content:center;pointer-events:none}
-    .orb{position:absolute;width:330px;height:330px;border-radius:50%;background:#dcefd3;right:5%;top:20%;opacity:.85}
-    .doc{position:relative;margin-bottom:58px;width:min(270px,90%);min-height:330px;background:rgba(255,255,255,.91);border:1px solid #dfe9db;border-radius:25px;padding:24px;box-shadow:0 24px 70px rgba(36,67,42,.16);transform:rotate(5deg)}
-    .doc-top{display:flex;align-items:center;justify-content:space-between;color:#809080;font-size:11px;font-weight:800;letter-spacing:.12em}
-    .doc-symbol{width:46px;height:46px;border-radius:14px;background:#e6f2df;display:grid;place-items:center;margin:24px 0 20px;color:#4b6c4d;font-size:20px;font-weight:900}
-    .doc h3{margin:0 0 8px;font-size:23px;letter-spacing:-.04em}
-    .doc p{margin:0;color:#7a877d;font-size:12px}
-    .line{height:8px;border-radius:10px;background:#edf2e9;margin-top:17px}
-    .line.short{width:63%}
-    .check{display:flex;align-items:center;gap:10px;margin-top:20px;color:#637468;font-size:12px}
-    .check b{width:18px;height:18px;border-radius:50%;background:#d3ebc8;color:#466d47;display:grid;place-items:center;font-size:11px}
-    .trust-row{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:22px 0 90px}
-    .trust{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px 20px;color:#657168;font-size:13px}
-    .trust strong{display:block;color:var(--ink);font-size:15px;margin-bottom:3px}
-    section{margin:0 0 92px}
-    .section-head{max-width:680px;margin-bottom:30px}
-    .section-label{color:#70966b;font-size:11px;text-transform:uppercase;letter-spacing:.13em;font-weight:850}
-    h2{font-size:clamp(32px,4.7vw,50px);line-height:1.05;letter-spacing:-.055em;margin:12px 0}
-    .section-head p{margin:0;color:var(--muted);font-size:16px}
-    .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
-    .card{background:white;border:1px solid var(--line);border-radius:24px;padding:26px;min-height:252px}
-    .card-icon{width:48px;height:48px;border-radius:16px;background:#edf5e9;display:grid;place-items:center;font-size:20px;margin-bottom:23px}
-    .card h3{margin:0 0 10px;font-size:21px;letter-spacing:-.035em}
-    .card p{margin:0;color:var(--muted);font-size:14px}
-    .tag{display:inline-block;margin-top:17px;padding:7px 10px;border-radius:30px;background:#f0f5ed;color:#5a795b;font-size:11px;font-weight:800}
-    .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
-    .step{padding:23px;border:1px solid var(--line);border-radius:22px;background:#fff}
-    .num{font-size:12px;font-weight:900;color:#83a979;letter-spacing:.1em}
-    .step h3{font-size:17px;margin:17px 0 8px}
-    .step p{margin:0;font-size:13px;color:var(--muted)}
-    .docs{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-    .doc-card{background:white;border:1px solid var(--line);border-radius:24px;padding:28px}
-    .doc-card h3{font-size:22px;margin:0 0 16px}
-    .doc-card ul{margin:0;padding:0;list-style:none;display:grid;gap:12px}
-    .doc-card li{display:flex;gap:11px;align-items:flex-start;color:#58665d;font-size:14px}
-    .tick{flex:none;width:21px;height:21px;border-radius:50%;background:#e8f3e2;color:#598454;display:grid;place-items:center;font-size:12px;font-weight:900}
-    .note{margin-top:17px;background:#f4f8f0;border-radius:16px;padding:14px 16px;color:#657168;font-size:12px}
-    .dark-panel{background:var(--dark);color:#fff;border-radius:30px;padding:44px 5%;display:grid;grid-template-columns:1.1fr .9fr;gap:35px;align-items:center}
-    .dark-panel h2{max-width:550px}
-    .dark-panel p{color:#c6d2c8;margin:0;max-width:570px}
-    .benefits{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-    .benefit{border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.055);padding:16px;border-radius:17px;font-size:13px;color:#e3ebe2}
-    .benefit b{display:block;color:#c5e1b9;font-size:17px;margin-bottom:4px}
-    .notice{border:1px solid #dce8d7;background:#f0f6ec;border-radius:20px;padding:22px 24px;color:#536456;font-size:13px}
-    .notice strong{color:#263d2b}
-    .faq{display:grid;gap:10px}
-    details{background:white;border:1px solid var(--line);border-radius:17px;padding:19px 21px}
-    summary{cursor:pointer;font-weight:800;list-style:none;display:flex;justify-content:space-between;gap:16px}
-    summary::-webkit-details-marker{display:none}
-    summary:after{content:"＋";color:#77a06e;font-size:19px;line-height:1}
-    details[open] summary:after{content:"−"}
-    details p{color:var(--muted);font-size:14px;margin:14px 0 0;max-width:850px}
-    .final{background:linear-gradient(120deg,#e3f1dc,#f4f8f0);border-radius:30px;padding:46px 5%;display:flex;align-items:center;justify-content:space-between;gap:25px}
-    .final h2{max-width:650px;margin:0 0 10px}
-    .final p{color:var(--muted);margin:0}
-    footer{border-top:1px solid var(--line);padding:26px 0 36px;color:#7a857c;font-size:12px}
-    .foot{display:flex;justify-content:space-between;gap:25px;align-items:flex-start;flex-wrap:wrap}
-    .foot strong{color:#34483a;letter-spacing:.1em}
-    .foot-links{display:flex;gap:18px;flex-wrap:wrap}
-    .disclaimer{max-width:780px;margin-top:15px;line-height:1.65}
-    @media(max-width:850px){.hero{min-height:570px;padding:58px 7% 280px}.hero-art{width:48%;height:50%;right:4%}.orb{width:250px;height:250px;top:10%}.doc{width:220px;min-height:285px;margin-bottom:20px;padding:20px}.trust-row{grid-template-columns:1fr;margin-bottom:70px}.cards{grid-template-columns:1fr}.steps{grid-template-columns:1fr 1fr}.dark-panel{grid-template-columns:1fr}.docs{grid-template-columns:1fr}.final{align-items:flex-start;flex-direction:column}.links{display:none}}
-    @media(max-width:520px){.wrap{width:min(100% - 28px,1160px)}.nav{height:70px}.brand{font-size:14px}.mark{width:32px;height:32px}.hero{border-radius:24px;min-height:630px;padding:43px 25px 265px}.hero p{font-size:16px}.actions{display:grid}.btn{width:100%}.hero-art{width:72%;height:44%;right:8%}.orb{width:220px;height:220px}.doc{width:205px;min-height:260px;margin-bottom:17px}.doc h3{font-size:20px}.steps{grid-template-columns:1fr}.trust{padding:16px}.section-head{margin-bottom:23px}section{margin-bottom:70px}.dark-panel{padding:30px 24px;border-radius:24px}.benefits{grid-template-columns:1fr 1fr}.final{padding:30px 24px;border-radius:24px}}
+    html{min-height:100%;background:var(--bg)}
+    body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 75% 4%,rgba(113,139,112,.16),transparent 33%),radial-gradient(ellipse at 5% 55%,rgba(77,100,120,.08),transparent 30%),var(--bg);color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;line-height:1.55}
+    .page{width:min(100% - 32px,760px);margin:0 auto;padding:30px 0 42px}
+    .top{display:flex;align-items:center;gap:13px;margin:0 0 26px;padding:0 3px}
+    .logo{width:46px;height:46px;border-radius:15px;display:grid;place-items:center;background:linear-gradient(145deg,#f7f9fb,#cfd7df);color:#171b20;font-weight:900;font-size:21px;box-shadow:0 8px 26px rgba(0,0,0,.24)}
+    .brand{font-size:15px;font-weight:850;letter-spacing:.11em}
+    .brand-sub{font-size:12px;color:#89929d;margin-top:1px}
+    .card{position:relative;overflow:hidden;border:1px solid var(--stroke);border-radius:26px;background:linear-gradient(145deg,rgba(29,33,40,.97),rgba(17,20,25,.98));box-shadow:0 22px 65px rgba(0,0,0,.24)}
+    .hero{padding:34px 32px 32px;min-height:260px}
+    .hero:before{content:"";position:absolute;width:270px;height:270px;border:1px solid rgba(255,255,255,.055);border-radius:50%;right:-92px;top:-150px;box-shadow:0 0 0 26px rgba(255,255,255,.018),0 0 0 54px rgba(255,255,255,.012)}
+    .eyebrow{position:relative;font-size:10px;font-weight:850;letter-spacing:.16em;color:#c0c8ce;text-transform:uppercase}
+    h1{position:relative;margin:19px 0 14px;max-width:620px;font-size:clamp(36px,7vw,57px);font-weight:820;line-height:1.01;letter-spacing:-.055em}
+    h1 span{display:block;color:var(--green)}
+    .lead{position:relative;max-width:610px;margin:0;color:#afb7c0;font-size:16px;line-height:1.7}
+    .info{margin-top:16px;padding:25px 26px}
+    .section-label{font-size:10px;letter-spacing:.15em;font-weight:850;color:#9da7b1;text-transform:uppercase;margin-bottom:15px}
+    .services{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+    .service{min-height:78px;border:1px solid rgba(255,255,255,.07);background:rgba(255,255,255,.035);border-radius:16px;padding:14px 12px;display:flex;align-items:center;gap:9px;color:#e8ecef;font-size:13px;font-weight:700}
+    .service i{width:27px;height:27px;flex:none;border-radius:9px;background:rgba(185,232,168,.12);display:grid;place-items:center;color:var(--green);font-style:normal;font-size:14px}
+    .docs{margin-top:16px;padding:25px 26px}
+    .doc-list{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+    .doc{padding:13px 14px;border:1px solid rgba(255,255,255,.07);background:rgba(255,255,255,.035);border-radius:14px;color:#e6eaed;font-size:13px}
+    .doc small{display:block;color:#929ca6;font-size:11px;margin-top:3px}
+    .contact{margin-top:16px;padding:25px 26px 26px}
+    .contact h2{margin:0 0 7px;font-size:23px;letter-spacing:-.035em}
+    .contact p{margin:0 0 20px;color:#a6afb8;font-size:13px}
+    .cta{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:58px;padding:16px 22px;border-radius:16px;background:var(--green);color:var(--green-ink);font-weight:850;font-size:16px;text-decoration:none;box-shadow:0 10px 28px rgba(120,176,107,.14);transition:transform .18s ease,filter .18s ease}
+    .cta:hover{transform:translateY(-2px);filter:brightness(1.04)}
+    .cta:focus-visible{outline:3px solid white;outline-offset:3px}
+    .cta svg{width:20px;height:20px}
+    .hint{text-align:center;color:#89939c;font-size:11px;margin:13px 0 0}
+    .footer{text-align:center;color:#75808b;font-size:10px;line-height:1.65;padding:20px 12px 0}
+    .footer strong{color:#adb7be;font-weight:700}
+    @media(max-width:600px){.page{width:min(100% - 22px,760px);padding:17px 0 28px}.top{margin:0 0 16px}.logo{width:42px;height:42px}.hero{padding:27px 23px 26px;min-height:0;border-radius:23px}h1{font-size:clamp(37px,10vw,49px);margin:17px 0 12px}.lead{font-size:14px}.info,.docs,.contact{padding:21px 19px;border-radius:21px}.services{grid-template-columns:1fr 1fr}.service{min-height:64px}.doc-list{grid-template-columns:1fr}.doc{padding:12px 13px}.contact h2{font-size:21px}.cta{min-height:56px}}
+    @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
   </style>
 </head>
 <body>
-  <header class="wrap nav">
-    <a class="brand" href="#" aria-label="CHEV AUTOMATION — главная"><span class="mark">C</span>CHEV AUTOMATION</a>
-    <nav class="links" aria-label="Навигация">
-      <a href="#services">Формы бизнеса</a><a href="#steps">Как проходит</a><a href="#documents">Документы</a><a href="#faq">Вопросы</a>
-    </nav>
-    <a class="nav-cta" href="https://alfabank.ru/sme/start/" target="_blank" rel="noopener noreferrer">Официальный сервис <span aria-hidden="true">↗</span></a>
-  </header>
+  <main class="page">
+    <header class="top">
+      <div class="logo" aria-hidden="true">C</div>
+      <div><div class="brand">CHEV AUTOMATION</div><div class="brand-sub">Сопровождение оформления бизнеса</div></div>
+    </header>
 
-  <main class="wrap">
-    <div class="hero">
-      <div class="hero-copy">
-        <div class="eyebrow"><span class="dot"></span> Команда сопровождения бизнеса</div>
-        <h1>Запускаете дело.<span>Мы помогаем с оформлением.</span></h1>
-        <p>Разберёмся, что подходит именно вашей ситуации: ИП, ИП на НПД или ООО. Подскажем последовательность действий и поможем подготовиться к регистрации и открытию расчётного счёта через официальный сервис банка.</p>
-        <div class="actions">
-          <a class="btn btn-dark" href="https://alfabank.ru/sme/start/" target="_blank" rel="noopener noreferrer">Перейти к регистрации <span aria-hidden="true">↗</span></a>
-          <a class="btn btn-outline" href="#documents">Посмотреть документы <span aria-hidden="true">↓</span></a>
-        </div>
-      </div>
-      <div class="hero-art" aria-hidden="true">
-        <div class="orb"></div>
-        <div class="doc">
-          <div class="doc-top"><span>CHEV / BUSINESS</span><span>01—03</span></div>
-          <div class="doc-symbol">✓</div>
-          <h3>Путь к своему делу</h3>
-          <p>Понятные шаги вместо сложных формулировок</p>
-          <div class="line"></div><div class="line short"></div>
-          <div class="check"><b>✓</b> Форма бизнеса выбрана</div>
-          <div class="check"><b>✓</b> Документы подготовлены</div>
-          <div class="check"><b>✓</b> Заявка отправлена</div>
-        </div>
-      </div>
-    </div>
+    <section class="card hero">
+      <div class="eyebrow">ВАШ БИЗНЕС · НАША ПОМОЩЬ</div>
+      <h1>Оформите бизнес.<span>Без лишней суеты.</span></h1>
+      <p class="lead">Поможем разобраться с регистрацией ИП, ИП на НПД или ООО и открытием расчётного счёта. Объясним порядок действий и подскажем, что подготовить.</p>
+    </section>
 
-    <div class="trust-row">
-      <div class="trust"><strong>Онлайн</strong>Подготовка и подача без похода в офис банка</div>
-      <div class="trust"><strong>Понятный маршрут</strong>Объясняем этапы и помогаем собрать нужные сведения</div>
-      <div class="trust"><strong>Без передачи документов нам</strong>Паспортные данные вводятся только на официальной стороне банка</div>
-    </div>
-
-    <section id="services">
-      <div class="section-head">
-        <div class="section-label">С чем помогаем</div>
-        <h2>Подберём понятный путь под ваш формат работы</h2>
-        <p>Сопровождаем тех, кто запускает небольшой бизнес, начинает работать самостоятельно или оформляет компанию с партнёрами.</p>
-      </div>
-      <div class="cards">
-        <article class="card">
-          <div class="card-icon">↗</div>
-          <h3>Регистрация ИП</h3>
-          <p>Для самостоятельной деятельности: услуги, торговля, онлайн-проекты и другие виды бизнеса. Поможем разобраться с ОКВЭД и следующим шагом после регистрации.</p>
-          <span class="tag">Для индивидуального бизнеса</span>
-        </article>
-        <article class="card">
-          <div class="card-icon">◌</div>
-          <h3>ИП на НПД</h3>
-          <p>ИП может применять налог на профессиональный доход при соблюдении условий режима. Это не отдельная форма бизнеса, а налоговый режим для предпринимателя.</p>
-          <span class="tag">Для самостоятельной работы</span>
-        </article>
-        <article class="card">
-          <div class="card-icon">▦</div>
-          <h3>Регистрация ООО</h3>
-          <p>Для проекта с одним или несколькими учредителями. Разберём, какие сведения подготовить, и какие документы формируются для подачи.</p>
-          <span class="tag">Для компании и команды</span>
-        </article>
+    <section class="card info" aria-labelledby="services-title">
+      <div class="section-label" id="services-title">ЧЕМ ПОМОЖЕМ</div>
+      <div class="services">
+        <div class="service"><i>↗</i>Регистрация ИП</div>
+        <div class="service"><i>◌</i>ИП на НПД</div>
+        <div class="service"><i>▦</i>Регистрация ООО</div>
+        <div class="service"><i>₽</i>Расчётный счёт</div>
       </div>
     </section>
 
-    <section id="steps">
-      <div class="section-head">
-        <div class="section-label">Процесс</div>
-        <h2>Четыре шага от идеи до заявки</h2>
-        <p>Мы помогаем сориентироваться; документы и решение о регистрации оформляются в официальных системах банка и ФНС.</p>
-      </div>
-      <div class="steps">
-        <article class="step"><div class="num">01 / ВЫБОР</div><h3>Определяем формат</h3><p>ИП, ИП на НПД или ООО — зависит от вашей деятельности, доходов и планов.</p></article>
-        <article class="step"><div class="num">02 / ПОДГОТОВКА</div><h3>Собираем сведения</h3><p>Проверяем список документов и данные, которые понадобятся для анкеты.</p></article>
-        <article class="step"><div class="num">03 / ЗАЯВКА</div><h3>Переходим в сервис банка</h3><p>Банк помогает подготовить документы и подписать их электронно, если вы подходите под условия сервиса.</p></article>
-        <article class="step"><div class="num">04 / РЕЗУЛЬТАТ</div><h3>Получаем ответ</h3><p>ФНС рассматривает документы. Далее можно завершить открытие расчётного счёта по условиям банка.</p></article>
+    <section class="card docs" aria-labelledby="docs-title">
+      <div class="section-label" id="docs-title">ЧТО ПОДГОТОВИТЬ</div>
+      <div class="doc-list">
+        <div class="doc">Паспорт РФ<small>Данные для анкеты</small></div>
+        <div class="doc">СНИЛС<small>Для оформления онлайн</small></div>
+        <div class="doc">ИНН<small>Подготовьте на случай запроса</small></div>
       </div>
     </section>
 
-    <section id="documents">
-      <div class="section-head">
-        <div class="section-label">Подготовка</div>
-        <h2>Что понадобится из документов</h2>
-        <p>По текущей странице онлайн-регистрации Альфа-Банка для старта анкеты нужны паспорт и СНИЛС. Точный перечень зависит от выбранной формы бизнеса.</p>
-      </div>
-      <div class="docs">
-        <article class="doc-card">
-          <h3>Для регистрации ИП</h3>
-          <ul>
-            <li><span class="tick">✓</span><span>Паспорт гражданина РФ.</span></li>
-            <li><span class="tick">✓</span><span>СНИЛС.</span></li>
-            <li><span class="tick">✓</span><span>ИНН — держите под рукой: банк может запросить его на следующих этапах.</span></li>
-            <li><span class="tick">✓</span><span>Понимание, чем планируете заниматься: виды деятельности и подходящий налоговый режим.</span></li>
-          </ul>
-          <div class="note">Заявление Р21001 и уведомление о применении УСН при необходимости банк готовит в рамках своего сервиса.</div>
-        </article>
-        <article class="doc-card">
-          <h3>Для регистрации ООО</h3>
-          <ul>
-            <li><span class="tick">✓</span><span>Паспорт и СНИЛС учредителя или учредителей.</span></li>
-            <li><span class="tick">✓</span><span>Сведения о названии компании, руководителе и юридическом адресе.</span></li>
-            <li><span class="tick">✓</span><span>Данные о долях и решении учредителей — по ситуации.</span></li>
-            <li><span class="tick">✓</span><span>Информация о планируемой деятельности и налоговом режиме.</span></li>
-          </ul>
-          <div class="note">Для ООО с одним учредителем сервис банка указывает подготовку заявления Р11001, устава, уведомления УСН и решения единственного учредителя. Для других составов учредителей пакет уточняется отдельно.</div>
-        </article>
-      </div>
+    <section class="card contact">
+      <h2>Начнём с вашей задачи</h2>
+      <p>Нажмите кнопку — откроется личный чат Telegram с уже подготовленным сообщением.</p>
+      <a class="cta" href="https://t.me/bormmm911?text=%D0%9F%D1%80%D0%B8%D0%B2%D0%B5%D1%82!%20%D0%9F%D0%BE%D0%BC%D0%BE%D0%B3%D0%B8%20%D0%BE%D1%84%D0%BE%D1%80%D0%BC%D0%B8%D1%82%D1%8C%20%D0%98%D0%9F%20%D0%B8%D0%BB%D0%B8%20%D0%9E%D0%9E%D0%9E%20%D0%B8%20%D0%BE%D1%82%D0%BA%D1%80%D1%8B%D1%82%D1%8C%20%D1%80%D0%B0%D1%81%D1%87%D1%91%D1%82%D0%BD%D1%8B%D0%B9%20%D1%81%D1%87%D1%91%D1%82." target="_blank" rel="noopener noreferrer" aria-label="Заказать услугу в Telegram">
+        Заказать услугу
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h13M12 5l7 7-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </a>
+      <div class="hint">Откроется переписка с менеджером в Telegram</div>
     </section>
 
-    <section>
-      <div class="dark-panel">
-        <div>
-          <div class="section-label">Почему онлайн</div>
-          <h2>Меньше бумажной рутины. Больше ясности по шагам.</h2>
-          <p>На странице официального сервиса Альфа-Банка указаны бесплатная онлайн-регистрация, подготовка документов и выпуск электронной подписи для дистанционного подписания. Условия открытия и обслуживания счёта проверяйте отдельно перед подключением.</p>
-        </div>
-        <div class="benefits">
-          <div class="benefit"><b>0 ₽</b>За онлайн-регистрацию в рамках сервиса банка</div>
-          <div class="benefit"><b>Онлайн</b>Заявка и электронная подпись дистанционно</div>
-          <div class="benefit"><b>Документы</b>Формы подготавливаются в сервисе банка</div>
-          <div class="benefit"><b>Поддержка</b>Подсказки по этапам и выбору деятельности</div>
-        </div>
-      </div>
-    </section>
-
-    <section>
-      <div class="notice">
-        <strong>Важно о вознаграждениях.</strong> Мы не обещаем денежный бонус за сам факт открытия счёта. Такие стимулы допустимы только при отдельном письменном согласовании с банком и соблюдении правил партнёрской программы. Само оформление через официальный регистрационный сервис банка заявлено как бесплатное; тарифы расчётного счёта и дополнительные услуги нужно смотреть отдельно.
-      </div>
-    </section>
-
-    <section id="faq">
-      <div class="section-head">
-        <div class="section-label">Ответы</div>
-        <h2>Частые вопросы</h2>
-      </div>
-      <div class="faq">
-        <details><summary>CHEV AUTOMATION — это Альфа-Банк?</summary><p>Нет. CHEV AUTOMATION — независимая команда сопровождения. Мы не являемся банком, не принимаем решений по открытию счёта и не можем гарантировать регистрацию или одобрение заявки.</p></details>
-        <details><summary>Нужно ли отправлять вам паспорт или СНИЛС?</summary><p>Нет. Не отправляйте нам фотографии документов, коды из СМС, пароли или данные банковских карт. Заполняйте анкету и передавайте документы только через официальный защищённый сервис банка.</p></details>
-        <details><summary>Можно ли открыть ИП и применять НПД?</summary><p>Да, ИП может применять налог на профессиональный доход, если соответствует требованиям этого режима. Обычному самозанятому не обязательно регистрировать ИП — сначала стоит проверить, нужна ли именно предпринимательская форма.</p></details>
-        <details><summary>Кому доступна регистрация ИП?</summary><p>По условиям онлайн-сервиса банка зарегистрировать ИП может совершеннолетний заявитель с российским паспортом, кроме отдельных категорий, указанных банком. Для ООО и нестандартных ситуаций проверьте требования в анкете банка.</p></details>
-        <details><summary>Регистрация бесплатная?</summary><p>На актуальной странице сервиса банка онлайн-регистрация обозначена как бесплатная. Стоимость обслуживания расчётного счёта, комиссии и дополнительные услуги зависят от выбранных условий банка.</p></details>
-        <details><summary>Сколько времени занимает регистрация?</summary><p>Срок зависит от заполнения анкеты и рассмотрения документов ФНС. Не ориентируйтесь на обещания мгновенного результата: актуальный статус и сроки сообщат банк и налоговая.</p></details>
-      </div>
-    </section>
-
-    <section class="final">
-      <div>
-        <div class="section-label">Следующий шаг</div>
-        <h2>Проверьте документы и начните с официальной заявки</h2>
-        <p>Откроется сайт Альфа-Банка. Перед отправкой заявки внимательно проверьте все данные и условия обслуживания.</p>
-      </div>
-      <a class="btn btn-dark" href="https://alfabank.ru/sme/start/" target="_blank" rel="noopener noreferrer">Официальный сервис банка ↗</a>
-    </section>
+    <footer class="footer"><strong>CHEV AUTOMATION</strong> — независимая команда сопровождения, не являющаяся банком. Решение о регистрации принимает ФНС, об открытии счёта — банк. Не отправляйте паспорт, коды из СМС или данные карты в личные сообщения.</footer>
   </main>
-
-  <footer>
-    <div class="wrap">
-      <div class="foot">
-        <strong>CHEV AUTOMATION</strong>
-        <div class="foot-links"><a href="#services">Услуги</a><a href="#documents">Документы</a><a href="https://alfabank.ru/sme/start/" target="_blank" rel="noopener noreferrer">Сервис банка ↗</a></div>
-      </div>
-      <p class="disclaimer">CHEV AUTOMATION — независимая команда информационного сопровождения, не являющаяся кредитной организацией или представителем, уполномоченным принимать решения от имени банка или ФНС. Информация на странице носит справочный характер и не является юридической или налоговой консультацией. Регистрация возможна при соблюдении требований законодательства и условий сервиса. Используйте только официальные сайты для передачи документов. Актуальность условий банка проверяйте перед оформлением.</p>
-    </div>
-  </footer>
 </body>
 </html>

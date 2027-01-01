@@ -345,13 +345,18 @@ async function changeAssignment(id,assigned_to){try{await api('/api/rko/clients/
 async function openNotes(id){
  state.notesClient=id;$('notes-list').innerHTML='<div class="empty">Загружаем историю…</div>';$('note-body').value='';$('note-error').textContent='';
  const c=state.clients.find(x=>x.id===id);$('notes-title').textContent=c?'История · '+c.customer_name:'История клиента';openModal('notes-modal');
- try{const d=await api('/api/rko/clients/'+id+'/notes');renderNotes(d.notes||[])}catch(e){$('notes-list').innerHTML='<div class="empty">'+esc(e.message)+'</div>'}
+ try{const d=await api('/api/rko/clients/'+id+'/notes');renderNotes(d.notes||[],d.history||[])}catch(e){$('notes-list').innerHTML='<div class="empty">'+esc(e.message)+'</div>'}
 }
-function renderNotes(notes){
- $('notes-list').innerHTML=notes.length?notes.map(n=>'<article class="note-item"><div class="note-head">'+esc(n.author_name||'Команда')+' · '+esc(({note:'Заметка',call:'Звонок',message:'Сообщение'})[n.kind]||'Запись')+'</div><div class="note-body">'+esc(n.body)+'</div><div class="muted">'+new Date(n.created_at).toLocaleString('ru-RU')+'</div></article>').join(''):'<div class="empty">История пока пустая. Добавь первую заметку.</div>';
+function renderNotes(notes,history){
+ const items=[...notes.map(n=>({...n,itemType:'note',at:n.created_at})),...history.map(h=>({...h,itemType:'status',at:h.created_at}))].sort((a,b)=>new Date(b.at)-new Date(a.at));
+ $('notes-list').innerHTML=items.length?items.map(n=>{
+  const head=n.itemType==='status'?'Изменение этапа':'Запись · '+(({note:'Заметка',call:'Звонок',message:'Сообщение'})[n.kind]||'История');
+  const body=n.itemType==='status'?(n.old_status?((STATUS_LABELS[n.old_status]||n.old_status)+' → '):'')+(STATUS_LABELS[n.new_status]||n.new_status):n.body;
+  return '<article class="note-item"><div class="note-head">'+esc(n.author_name||'Команда')+' · '+head+'</div><div class="note-body">'+esc(body)+'</div><div class="muted">'+new Date(n.at).toLocaleString('ru-RU')+'</div></article>';
+ }).join(''):'<div class="empty">История пока пустая. Добавь первую заметку.</div>';
 }
 async function addNote(){
- try{const body=$('note-body').value.trim();if(!body)throw Error('Напиши заметку.');const d=await api('/api/rko/clients/'+state.notesClient+'/notes','POST',{body,kind:$('note-kind').value});$('note-body').value='';$('note-error').textContent='';renderNotes(d.notes||[]);await load();notify('Запись сохранена')}catch(e){$('note-error').textContent=e.message}
+ try{const body=$('note-body').value.trim();if(!body)throw Error('Напиши заметку.');const d=await api('/api/rko/clients/'+state.notesClient+'/notes','POST',{body,kind:$('note-kind').value});$('note-body').value='';$('note-error').textContent='';renderNotes(d.notes||[],d.history||[]);await load();notify('Запись сохранена')}catch(e){$('note-error').textContent=e.message}
 }
 async function saveSettings(){
  try{const goal_amount=parseAmount($('goal-amount-input').value);const goal_days=Number($('goal-days-input').value);const quality=$('quality-share-input').value.trim();const monthly_working_share=quality===''?null:parseAmount(quality);if(!goal_amount||Number.isNaN(goal_amount))throw Error('Укажи цель больше нуля.');if(!Number.isInteger(goal_days)||goal_days<1||goal_days>365)throw Error('Период должен быть от 1 до 365 дней.');if(monthly_working_share!==null&&(Number.isNaN(monthly_working_share)||monthly_working_share<0||monthly_working_share>100))throw Error('Доля рабочих счетов должна быть от 0 до 100%.');await api('/api/rko/settings','PATCH',{goal_amount,goal_days,monthly_working_share});$('settings-error').textContent='';await load();notify('Показатели сохранены')}catch(e){$('settings-error').textContent=e.message}

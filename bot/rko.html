@@ -279,7 +279,7 @@ function clientCard(c){
  const deadline=c.application_deadline?'<div class="muted" style="margin-top:5px">Срок открытия счёта: '+new Date(c.application_deadline).toLocaleDateString('ru-RU')+'</div>':'';
  const funded=Number(c.funded_amount||0)>0?'<div class="muted" style="margin-top:5px">Пополнение: '+money(c.funded_amount)+'</div>':'';
  const extra=canApprove?'<button class="action small" onclick="approveCommission(\''+c.id+'\')">Подтвердить</button><button class="action secondary small" onclick="declineCommission(\''+c.id+'\')">Отклонить</button>':'';
- return '<article class="deal"><div class="deal-top"><div style="min-width:0"><div class="deal-name">'+esc(c.customer_name)+'</div><div class="deal-product">'+esc(TYPE_LABELS[c.product_type]||c.product_type)+(c.phone?' · '+esc(c.phone):'')+(c.source?' · '+esc(c.source):'')+'</div></div><div class="deal-amount">'+money(c.commission_amount)+'</div></div><div class="deal-bottom"><div>'+statusPill(c.status)+'<div class="muted" style="margin-top:6px">'+esc(commissionLabel(c))+'</div>'+deadline+funded+'</div><div class="deal-controls"><select aria-label="Этап воронки" class="field" style="width:auto;min-height:36px;padding:0 8px;font-size:10px" onchange="changeStatus(\''+c.id+'\',this.value)">'+Object.entries(STATUS_LABELS).map(([v,l])=>'<option value="'+v+'" '+(v===c.status?'selected':'')+'>'+l+'</option>').join('')+'</select>'+assign+'<button class="action secondary small" onclick="openNotes(\''+c.id+'\')">История</button>'+extra+'</div></div></article>';
+ return '<article class="deal"><div class="deal-top"><div style="min-width:0"><div class="deal-name">'+esc(c.customer_name)+'</div><div class="deal-product">'+esc(TYPE_LABELS[c.product_type]||c.product_type)+(c.phone?' · '+esc(c.phone):'')+(c.source?' · '+esc(c.source):'')+'</div></div><div class="deal-amount">'+money(c.commission_amount)+'</div></div><div class="deal-bottom"><div>'+statusPill(c.status)+'<div class="muted" style="margin-top:6px">'+esc(commissionLabel(c))+'</div>'+deadline+funded+'</div><div class="deal-controls"><select aria-label="Этап воронки" class="field" style="width:auto;min-height:36px;padding:0 8px;font-size:10px" onchange="changeStatus(\''+c.id+'\',this.value)">'+Object.entries(STATUS_LABELS).map(([v,l])=>'<option value="'+v+'" '+(v===c.status?'selected':'')+'>'+l+'</option>').join('')+'</select>'+assign+'<button class="action secondary small" data-id="'+c.id+'" onclick="updateFunding(this)">Пополнение</button>'+'<button class="action secondary small" onclick="openNotes(\''+c.id+'\')">История</button>'+extra+'</div></div></article>';
 }
 function render(){
  const owner=state.member?.role==='owner';
@@ -333,6 +333,14 @@ async function createClient(){
  }catch(e){$('client-error').textContent=e.message}
 }
 async function changeStatus(id,status){try{await api('/api/rko/clients/'+id,'PATCH',{status});await load();notify('Этап обновлён')}catch(e){notify(e.message);await load()}}
+async function updateFunding(button){
+ const id=button.dataset.id;
+ const raw=prompt('Сумма пополнения расчётного счёта (для активации — минимум 1 100 ₽):');
+ if(raw===null)return;
+ const amount=parseAmount(raw);
+ if(amount===null||Number.isNaN(amount))return notify('Укажи сумму числом.');
+ try{await api('/api/rko/clients/'+id,'PATCH',{funded_amount:amount});await load();notify('Пополнение сохранено')}catch(e){notify(e.message)}
+}
 async function changeAssignment(id,assigned_to){try{await api('/api/rko/clients/'+id,'PATCH',{assigned_to:Number(assigned_to)});await load();notify('Ответственный обновлён')}catch(e){notify(e.message);await load()}}
 async function openNotes(id){
  state.notesClient=id;$('notes-list').innerHTML='<div class="empty">Загружаем историю…</div>';$('note-body').value='';$('note-error').textContent='';

@@ -3,91 +3,156 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#090b0e">
-  <meta name="description" content="CHEV AUTOMATION — помогаем с оформлением ИП, ИП на НПД, ООО и открытием расчётного счёта.">
-  <meta property="og:title" content="CHEV AUTOMATION — оформление бизнеса">
-  <meta property="og:description" content="Поможем разобраться с регистрацией бизнеса и открытием расчётного счёта.">
+  <meta name="theme-color" content="#090a0d">
+  <meta name="description" content="CHEV AUTOMATION — помощь с оформлением ИП, ИП на НПД, ООО и расчётного счёта.">
+  <meta property="og:title" content="CHEV AUTOMATION">
+  <meta property="og:description" content="Поможем разобраться с оформлением бизнеса.">
   <title>CHEV AUTOMATION — оформление бизнеса</title>
   <style>
-    :root{color-scheme:dark;--bg:#090b0e;--panel:#15181d;--panel2:#1b1f25;--stroke:rgba(255,255,255,.09);--text:#f4f6f7;--muted:#a2aab4;--green:#b9e8a8;--green-ink:#142018}
+    :root{
+      color-scheme:dark;
+      --bg:#090a0d;
+      --surface:#15171c;
+      --surface-2:#1b1e24;
+      --surface-3:#20242b;
+      --line:rgba(255,255,255,.09);
+      --line-soft:rgba(255,255,255,.055);
+      --text:#f4f5f7;
+      --muted:#a3a8b1;
+      --soft:#c7cbd2;
+      --button:#edf0f4;
+      --button-text:#11151b;
+      --shadow:0 24px 70px rgba(0,0,0,.34);
+    }
     *{box-sizing:border-box}
     html{min-height:100%;background:var(--bg)}
-    body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 75% 4%,rgba(113,139,112,.16),transparent 33%),radial-gradient(ellipse at 5% 55%,rgba(77,100,120,.08),transparent 30%),var(--bg);color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;line-height:1.55}
-    .page{width:min(100% - 32px,760px);margin:0 auto;padding:30px 0 42px}
-    .top{display:flex;align-items:center;gap:13px;margin:0 0 26px;padding:0 3px}
-    .logo{width:46px;height:46px;border-radius:15px;display:grid;place-items:center;background:linear-gradient(145deg,#f7f9fb,#cfd7df);color:#171b20;font-weight:900;font-size:21px;box-shadow:0 8px 26px rgba(0,0,0,.24)}
-    .brand{font-size:15px;font-weight:850;letter-spacing:.11em}
-    .brand-sub{font-size:12px;color:#89929d;margin-top:1px}
-    .card{position:relative;overflow:hidden;border:1px solid var(--stroke);border-radius:26px;background:linear-gradient(145deg,rgba(29,33,40,.97),rgba(17,20,25,.98));box-shadow:0 22px 65px rgba(0,0,0,.24)}
-    .hero{padding:34px 32px 32px;min-height:260px}
-    .hero:before{content:"";position:absolute;width:270px;height:270px;border:1px solid rgba(255,255,255,.055);border-radius:50%;right:-92px;top:-150px;box-shadow:0 0 0 26px rgba(255,255,255,.018),0 0 0 54px rgba(255,255,255,.012)}
-    .eyebrow{position:relative;font-size:10px;font-weight:850;letter-spacing:.16em;color:#c0c8ce;text-transform:uppercase}
-    h1{position:relative;margin:19px 0 14px;max-width:620px;font-size:clamp(36px,7vw,57px);font-weight:820;line-height:1.01;letter-spacing:-.055em}
-    h1 span{display:block;color:var(--green)}
-    .lead{position:relative;max-width:610px;margin:0;color:#afb7c0;font-size:16px;line-height:1.7}
-    .info{margin-top:16px;padding:25px 26px}
-    .section-label{font-size:10px;letter-spacing:.15em;font-weight:850;color:#9da7b1;text-transform:uppercase;margin-bottom:15px}
-    .services{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
-    .service{min-height:78px;border:1px solid rgba(255,255,255,.07);background:rgba(255,255,255,.035);border-radius:16px;padding:14px 12px;display:flex;align-items:center;gap:9px;color:#e8ecef;font-size:13px;font-weight:700}
-    .service i{width:27px;height:27px;flex:none;border-radius:9px;background:rgba(185,232,168,.12);display:grid;place-items:center;color:var(--green);font-style:normal;font-size:14px}
-    .docs{margin-top:16px;padding:25px 26px}
-    .doc-list{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-    .doc{padding:13px 14px;border:1px solid rgba(255,255,255,.07);background:rgba(255,255,255,.035);border-radius:14px;color:#e6eaed;font-size:13px}
-    .doc small{display:block;color:#929ca6;font-size:11px;margin-top:3px}
-    .contact{margin-top:16px;padding:25px 26px 26px}
-    .contact h2{margin:0 0 7px;font-size:23px;letter-spacing:-.035em}
-    .contact p{margin:0 0 20px;color:#a6afb8;font-size:13px}
-    .cta{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:58px;padding:16px 22px;border-radius:16px;background:var(--green);color:var(--green-ink);font-weight:850;font-size:16px;text-decoration:none;box-shadow:0 10px 28px rgba(120,176,107,.14);transition:transform .18s ease,filter .18s ease}
-    .cta:hover{transform:translateY(-2px);filter:brightness(1.04)}
-    .cta:focus-visible{outline:3px solid white;outline-offset:3px}
-    .cta svg{width:20px;height:20px}
-    .hint{text-align:center;color:#89939c;font-size:11px;margin:13px 0 0}
-    .footer{text-align:center;color:#75808b;font-size:10px;line-height:1.65;padding:20px 12px 0}
-    .footer strong{color:#adb7be;font-weight:700}
-    @media(max-width:600px){.page{width:min(100% - 22px,760px);padding:17px 0 28px}.top{margin:0 0 16px}.logo{width:42px;height:42px}.hero{padding:27px 23px 26px;min-height:0;border-radius:23px}h1{font-size:clamp(37px,10vw,49px);margin:17px 0 12px}.lead{font-size:14px}.info,.docs,.contact{padding:21px 19px;border-radius:21px}.services{grid-template-columns:1fr 1fr}.service{min-height:64px}.doc-list{grid-template-columns:1fr}.doc{padding:12px 13px}.contact h2{font-size:21px}.cta{min-height:56px}}
-    @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+    body{
+      margin:0;min-height:100vh;color:var(--text);
+      background:
+        radial-gradient(ellipse at 50% -12%,rgba(87,101,124,.18),transparent 40%),
+        linear-gradient(180deg,#0b0c10 0%,#090a0d 55%,#08090c 100%);
+      font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+      line-height:1.55;-webkit-font-smoothing:antialiased;
+    }
+    .page{width:min(100% - 32px,620px);margin:0 auto;padding:24px 0 34px}
+    .appbar{height:62px;display:flex;align-items:center;gap:13px;padding:0 4px 18px}
+    .app-icon{
+      width:42px;height:42px;flex:none;border-radius:14px;display:grid;place-items:center;
+      color:#151a22;background:linear-gradient(145deg,#f3f5f8,#bfc7d2);
+      font-size:19px;font-weight:900;box-shadow:0 5px 18px rgba(0,0,0,.24)
+    }
+    .brand{font-size:15px;line-height:1.2;font-weight:850;letter-spacing:.105em}
+    .brand-sub{font-size:11px;color:#9299a4;margin-top:5px}
+    .hero,.panel{
+      position:relative;overflow:hidden;border:1px solid var(--line);border-radius:24px;
+      background:linear-gradient(145deg,rgba(29,32,39,.98),rgba(17,19,24,.98));
+      box-shadow:var(--shadow);
+    }
+    .hero{padding:27px 25px 29px;min-height:235px}
+    .hero:before{
+      content:"";position:absolute;right:-100px;top:-150px;width:290px;height:290px;border-radius:50%;
+      border:1px solid rgba(226,232,241,.08);box-shadow:0 0 0 24px rgba(226,232,241,.025),0 0 0 52px rgba(226,232,241,.018)
+    }
+    .hero:after{
+      content:"";position:absolute;right:-45px;top:-84px;width:195px;height:195px;border-radius:50%;
+      background:radial-gradient(circle at 35% 65%,rgba(114,130,153,.12),transparent 67%)
+    }
+    .eyebrow,.label{position:relative;z-index:1;font-size:10px;font-weight:850;letter-spacing:.15em;color:#bdc3cc;text-transform:uppercase}
+    h1{position:relative;z-index:1;margin:18px 0 12px;max-width:510px;font-size:clamp(35px,7vw,49px);line-height:1.02;letter-spacing:-.055em;font-weight:850}
+    h1 span{display:block;color:#aeb8c6}
+    .intro{position:relative;z-index:1;max-width:490px;margin:0;color:#aeb4be;font-size:14px;line-height:1.68}
+    .panel{margin-top:13px;padding:22px 22px 23px}
+    .label{margin-bottom:15px;color:#aab1bb}
+    .service-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+    .service{
+      min-height:58px;display:flex;align-items:center;gap:11px;padding:12px 13px;
+      border:1px solid var(--line-soft);border-radius:15px;
+      background:linear-gradient(145deg,rgba(255,255,255,.045),rgba(255,255,255,.018));
+      color:#edf0f3;font-size:13px;font-weight:700
+    }
+    .service-icon{
+      width:30px;height:30px;flex:none;display:grid;place-items:center;border-radius:10px;
+      background:linear-gradient(145deg,#303641,#222730);border:1px solid rgba(255,255,255,.07);
+      color:#d5dbe4;font-size:13px;font-style:normal
+    }
+    .doc-list{display:grid;gap:9px}
+    .doc{
+      display:flex;align-items:center;gap:12px;padding:12px 13px;border:1px solid var(--line-soft);
+      border-radius:14px;background:rgba(255,255,255,.025);font-size:13px;color:#edf0f3
+    }
+    .doc-mark{
+      width:27px;height:27px;display:grid;place-items:center;flex:none;border-radius:9px;
+      color:#dce1e8;background:#2b3039;font-size:12px;font-weight:850
+    }
+    .doc small{display:block;margin-top:2px;color:#8f97a3;font-size:10px}
+    .contact{padding:23px 22px 21px}
+    .contact h2{margin:0 0 7px;font-size:21px;line-height:1.2;letter-spacing:-.035em;font-weight:800}
+    .contact p{margin:0 0 17px;color:#a4abb5;font-size:12px;line-height:1.55}
+    .cta{
+      position:relative;display:flex;align-items:center;justify-content:center;gap:11px;
+      width:100%;min-height:57px;padding:15px 20px;border-radius:15px;
+      border:1px solid rgba(255,255,255,.78);
+      background:linear-gradient(180deg,#f5f6f8 0%,#dfe3e9 100%);
+      color:var(--button-text);font-size:15px;font-weight:850;text-align:center;text-decoration:none;
+      box-shadow:0 7px 22px rgba(0,0,0,.26),inset 0 1px 0 rgba(255,255,255,.9);
+      transition:transform .16s ease,filter .16s ease,box-shadow .16s ease;
+      -webkit-tap-highlight-color:transparent
+    }
+    .cta:hover{transform:translateY(-1px);filter:brightness(1.035);box-shadow:0 10px 26px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.95)}
+    .cta:active{transform:translateY(0);filter:brightness(.97)}
+    .cta:focus-visible{outline:2px solid #fff;outline-offset:3px}
+    .cta svg{width:19px;height:19px;flex:none}
+    .hint{margin-top:11px;text-align:center;color:#818995;font-size:10px}
+    .footer{max-width:530px;margin:17px auto 0;padding:0 9px;text-align:center;color:#727b87;font-size:10px;line-height:1.65}
+    .footer strong{color:#a7afb9;font-weight:750}
+    @media(min-width:700px){.page{padding-top:42px}.hero{padding:34px 32px 35px;min-height:255px}.panel{padding:25px 25px 26px}.contact{padding:26px 25px 23px}}
+    @media(max-width:420px){.page{width:calc(100% - 22px);padding-top:14px}.appbar{height:57px;padding-bottom:13px}.hero{padding:23px 20px 24px;border-radius:21px;min-height:0}h1{font-size:37px}.intro{font-size:13px}.panel{padding:19px 17px 20px;border-radius:20px}.service{font-size:12px;gap:8px;padding:10px}.service-icon{width:27px;height:27px}.contact h2{font-size:20px}.cta{min-height:55px;font-size:14px}}
+    @media(prefers-reduced-motion:reduce){.cta{transition:none}}
   </style>
 </head>
 <body>
   <main class="page">
-    <header class="top">
-      <div class="logo" aria-hidden="true">C</div>
-      <div><div class="brand">CHEV AUTOMATION</div><div class="brand-sub">Сопровождение оформления бизнеса</div></div>
+    <header class="appbar">
+      <div class="app-icon" aria-hidden="true">C</div>
+      <div>
+        <div class="brand">CHEV AUTOMATION</div>
+        <div class="brand-sub">Сопровождение оформления бизнеса</div>
+      </div>
     </header>
 
-    <section class="card hero">
+    <section class="hero">
       <div class="eyebrow">ВАШ БИЗНЕС · НАША ПОМОЩЬ</div>
-      <h1>Оформите бизнес.<span>Без лишней суеты.</span></h1>
-      <p class="lead">Поможем разобраться с регистрацией ИП, ИП на НПД или ООО и открытием расчётного счёта. Объясним порядок действий и подскажем, что подготовить.</p>
+      <h1>Оформление бизнеса<span>без лишней суеты</span></h1>
+      <p class="intro">Поможем разобраться с регистрацией ИП, ИП на НПД или ООО и открытием расчётного счёта. Объясним порядок действий и подскажем, что подготовить.</p>
     </section>
 
-    <section class="card info" aria-labelledby="services-title">
-      <div class="section-label" id="services-title">ЧЕМ ПОМОЖЕМ</div>
-      <div class="services">
-        <div class="service"><i>↗</i>Регистрация ИП</div>
-        <div class="service"><i>◌</i>ИП на НПД</div>
-        <div class="service"><i>▦</i>Регистрация ООО</div>
-        <div class="service"><i>₽</i>Расчётный счёт</div>
+    <section class="panel" aria-labelledby="services-title">
+      <div class="label" id="services-title">С ЧЕМ ПОМОЖЕМ</div>
+      <div class="service-grid">
+        <div class="service"><i class="service-icon">↗</i>Регистрация ИП</div>
+        <div class="service"><i class="service-icon">◌</i>ИП на НПД</div>
+        <div class="service"><i class="service-icon">▦</i>Регистрация ООО</div>
+        <div class="service"><i class="service-icon">₽</i>Расчётный счёт</div>
       </div>
     </section>
 
-    <section class="card docs" aria-labelledby="docs-title">
-      <div class="section-label" id="docs-title">ЧТО ПОДГОТОВИТЬ</div>
+    <section class="panel" aria-labelledby="documents-title">
+      <div class="label" id="documents-title">ЧТО ПОДГОТОВИТЬ</div>
       <div class="doc-list">
-        <div class="doc">Паспорт РФ<small>Данные для анкеты</small></div>
-        <div class="doc">СНИЛС<small>Для оформления онлайн</small></div>
-        <div class="doc">ИНН<small>Подготовьте на случай запроса</small></div>
+        <div class="doc"><span class="doc-mark">01</span><span>Паспорт РФ<small>Для заполнения анкеты</small></span></div>
+        <div class="doc"><span class="doc-mark">02</span><span>СНИЛС<small>Для оформления онлайн</small></span></div>
+        <div class="doc"><span class="doc-mark">03</span><span>ИНН<small>Подготовить на случай запроса</small></span></div>
       </div>
     </section>
 
-    <section class="card contact">
-      <h2>Начнём с вашей задачи</h2>
-      <p>Нажмите кнопку — откроется личный чат Telegram с уже подготовленным сообщением.</p>
+    <section class="panel contact">
+      <h2>Готовы начать?</h2>
+      <p>Напишите нам — подскажем, с чего начать и какие шаги нужны в вашей ситуации.</p>
       <a class="cta" href="https://t.me/bormmm911?text=%D0%9F%D1%80%D0%B8%D0%B2%D0%B5%D1%82!%20%D0%9F%D0%BE%D0%BC%D0%BE%D0%B3%D0%B8%20%D0%BE%D1%84%D0%BE%D1%80%D0%BC%D0%B8%D1%82%D1%8C%20%D0%98%D0%9F%20%D0%B8%D0%BB%D0%B8%20%D0%9E%D0%9E%D0%9E%20%D0%B8%20%D0%BE%D1%82%D0%BA%D1%80%D1%8B%D1%82%D1%8C%20%D1%80%D0%B0%D1%81%D1%87%D1%91%D1%82%D0%BD%D1%8B%D0%B9%20%D1%81%D1%87%D1%91%D1%82." target="_blank" rel="noopener noreferrer" aria-label="Заказать услугу в Telegram">
         Заказать услугу
         <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h13M12 5l7 7-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </a>
-      <div class="hint">Откроется переписка с менеджером в Telegram</div>
+      <div class="hint">Откроется личный чат Telegram с готовым сообщением</div>
     </section>
 
     <footer class="footer"><strong>CHEV AUTOMATION</strong> — независимая команда сопровождения, не являющаяся банком. Решение о регистрации принимает ФНС, об открытии счёта — банк. Не отправляйте паспорт, коды из СМС или данные карты в личные сообщения.</footer>

@@ -1759,7 +1759,7 @@ async def lifespan(_: FastAPI):
         tg_http = None
 
 
-app = FastAPI(title="CHEV Sales Bot", version="2.0.0", lifespan=lifespan)
+app = FastAPI(title="CHEV RKO CRM", version="3.0.0", lifespan=lifespan)
 
 def verify_webapp_init_data(init_data: str) -> dict:
     if not BOT_TOKEN or not init_data:
@@ -1944,7 +1944,8 @@ RKO_APP_HTML = Path(__file__).with_name("rko.html").read_text(encoding="utf-8")
 
 @app.get("/deals", response_class=HTMLResponse)
 async def chev_deals_app():
-    return HTMLResponse(DEALS_APP_HTML)
+    # Keep old deep links working, but serve the new RKO CRM instead of the legacy sales flow.
+    return HTMLResponse(RKO_APP_HTML)
 
 
 @app.get("/rko", response_class=HTMLResponse)
@@ -2355,6 +2356,10 @@ async def rko_update_client(client_id: str, request: Request):
                 payload["commission_status"] = "declined"
                 payload["declined_at"] = datetime.utcnow().isoformat() + "Z"
                 payload["decline_reason"] = "Клиент потерян" if new_status == "lost" else "Заявка отклонена"
+            elif current["status"] in {"lost", "rejected"} and current.get("commission_status") == "declined":
+                payload["commission_status"] = "pending_activation"
+                payload["declined_at"] = None
+                payload["decline_reason"] = None
 
     if "funded_amount" in body:
         try:
@@ -2768,7 +2773,7 @@ async def miniapp_slots_internal(business: dict, service: dict, day: date) -> li
 
 @app.get("/")
 async def root():
-    return {"service": "CHEV Sales Bot", "status": "ok"}
+    return {"service": "CHEV RKO CRM", "status": "ok"}
 
 
 @app.get("/healthz")

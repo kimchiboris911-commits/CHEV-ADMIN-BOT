@@ -2447,7 +2447,20 @@ async def rko_add_note(client_id: str, request: Request):
         "business_id": member["business_id"], "client_id": client_id,
         "author_id": user_id, "kind": kind, "body": note_body,
     })
-    return await rko_get_notes(client_id, request)
+    notes = await db_get(
+        "rko_client_notes",
+        {"select": "id,client_id,author_id,kind,body,created_at",
+         "business_id": f"eq.{member['business_id']}", "client_id": f"eq.{client_id}",
+         "order": "created_at.desc", "limit": "200"},
+    )
+    authors = await db_get(
+        "rko_team_members",
+        {"select": "telegram_user_id,display_name", "business_id": f"eq.{member['business_id']}", "limit": "100"},
+    )
+    names = {int(a["telegram_user_id"]): a["display_name"] for a in authors}
+    for note in notes:
+        note["author_name"] = names.get(int(note["author_id"]), "Сотрудник")
+    return {"notes": notes}
 
 
 @app.patch("/api/rko/settings")
